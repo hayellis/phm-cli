@@ -3,7 +3,7 @@ import { Command, InvalidArgumentError } from "commander";
 import { styleText } from "node:util";
 import { loadOptions } from "../config.js";
 import { HttpClient } from "../http.js";
-import { LoginService, parseVerificationCode } from "../auth/loginService.js";
+import { LoginService, PhmLoginError, parseVerificationCode } from "../auth/loginService.js";
 import type { TokenResponse } from "../auth/models.js";
 import { TokenStore, jwtExpiresAt, parseJwtMetadata } from "../auth/tokenStore.js";
 
@@ -42,9 +42,9 @@ export function loginCommand(): Command {
         const { code, condominiumId } = parseVerificationCode(flags.code);
         tokens = await service.exchangeCode(code, flags.condo ?? condominiumId);
       } else {
-        const email = flags.email ?? options.email ?? (await input({ message: "Email:", required: true }));
+        const email = flags.email ?? options.email ?? (await prompt("email (or set PHM_EMAIL / pass --email)", () => input({ message: "Email:", required: true })));
         const password =
-          flags.password ?? options.password ?? (await passwordPrompt({ message: "Password:", mask: "*" }));
+          flags.password ?? options.password ?? (await prompt("password (or set PHM_PASSWORD / pass --password)", () => passwordPrompt({ message: "Password:", mask: "*" })));
 
         const result = await service.login({
           email,
@@ -53,7 +53,9 @@ export function loginCommand(): Command {
           rememberDevice: flags.rememberDevice,
           getOtp: async ({ deliveryChannel }) =>
             flags.otp ??
-            input({ message: `Enter the one-time code sent via ${deliveryChannel ?? "SMS"}:`, required: true }),
+            prompt(`one-time code sent via ${deliveryChannel ?? "SMS"} (rerun in a terminal, or pass --otp)`, () =>
+              input({ message: `Enter the one-time code sent via ${deliveryChannel ?? "SMS"}:`, required: true }),
+            ),
         });
 
         if (result.condominiumId !== null) {
@@ -68,6 +70,12 @@ export function loginCommand(): Command {
       console.log(`Refresh token expires: ${styleText("cyan", formatExpiry(tokens.refreshToken))}`);
       if (options.verbose) console.error(`[phm] tokens written to ${store.tokenFile}`);
     });
+}
+
+/** Runs an interactive prompt, or fails fast when there is no terminal to answer it (a prompt would hang). */
+function prompt(what: string, ask: () => Promise<string>): Promise<string> {
+  if (!process.stdin.isTTY) throw new PhmLoginError(`Login needs ${what}, but stdin is not a terminal.`);
+  return ask();
 }
 
 function formatExpiry(token: string | null | undefined): string {

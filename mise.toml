@@ -1,9 +1,21 @@
+min_version = "2026.10.4"  # [secrets.fnox] and task `secrets`
+
+[settings]
+experimental = true  # mise secrets is experimental
+
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
 
 [tools]
+fnox = "1.52"
 node = "24"
 pnpm = "10"
+
+# PHM_EMAIL / PHM_PASSWORD come from 1Password via fnox (see fnox.toml).
+# Needs the system `op` (AUR/pacman 1password-cli): the desktop-app integration only
+# trusts a setgid onepassword-cli binary, so a mise-installed op cannot connect.
+# Only tasks that list them in `secrets` receive them; output is redacted.
+[secrets.fnox]
 
 [tasks.install]
 description = "Install dependencies"
@@ -24,3 +36,11 @@ run = "tsc -p tsconfig.test.json"
 [tasks.test]
 description = "Run the test suite"
 run = "vitest run"
+
+[tasks.login]
+description = "Log in to PHM Digital with credentials from 1Password"
+secrets = ["PHM_EMAIL", "PHM_PASSWORD"]
+# Hand the task the terminal so the SMS-code prompt works (mise then skips output
+# redaction; the CLI never prints the credentials).
+interactive = true
+run = "tsx src/cli.ts login"

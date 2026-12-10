@@ -1,0 +1,9 @@
+# Secrets for mise tasks (see [secrets.fnox] in mise.toml). Read-only references into
+# 1Password; auth uses the op CLI (desktop-app integration or `op signin`).
+[providers.op]
+type = "1password"
+vault = "Personal"
+
+[secrets]
+PHM_EMAIL = { provider = "op", value = "app.phmdigital.se/username" }
+PHM_PASSWORD = { provider = "op", value = "app.phmdigital.se/password" }
