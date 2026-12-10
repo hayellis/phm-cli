@@ -1,0 +1,36 @@
+{
+  "name": "phm-cli",
+  "version": "0.1.0",
+  "description": "Command-line client for the PHM Digital (phmdigital.se) platform",
+  "type": "module",
+  "bin": {
+    "phm-cli": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^9.0.0",
+    "commander": "^15.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

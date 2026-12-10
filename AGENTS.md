@@ -1,0 +1,33 @@
+# AGENTS.md — phm-cli
+
+TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se). Port of the C# tool in `../phm-tools` — use it as the reference for endpoints, models and behaviour (`src/PhmDigital.Core`, `src/PhmDigital.Cli`).
+
+## Stack
+
+- Node 24 + pnpm 10, pinned in `mise.toml`; `node_modules/.bin` is on mise's PATH. Run things via `mise run <task>` (`install`, `build`, `dev`, `typecheck`, `test`) or `mise x -- <cmd>`.
+- TypeScript 7 (`tsc`), ESM (`"type": "module"`, NodeNext — relative imports use `.js` extensions).
+- `commander` (commands/options), `@inquirer/prompts` (interactive prompts), `node:util` `styleText` for colour.
+- `vitest` for tests, `tsx` for running from source.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `src/cli.ts` | Entry point; registers commands, maps errors to exit codes |
+| `src/config.ts` | `loadOptions()` from env + constants (base URL, identity client id, default condo 1234) |
+| `src/http.ts` | `HttpClient` fetch wrapper (base URL, `Accept-Language: se`, manual cookie jar, timeouts, verbose log) + IPv4-first DNS |
+| `src/auth/` | `LoginService` (OTP session flow → `/api/token`), `TokenStore` (tokens.json + trusted-device), models |
+| `src/commands/` | One file per command, exporting a `Command` factory |
+| `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
+
+## Conventions
+
+- Inject `fetch` (via `HttpClient`) and the config dir so code is testable; **never hit the real API from tests**.
+- Token storage is shared with the C# tool: `~/.config/phm-digital/tokens.json` (`{accessToken, refreshToken, condominiumId, updatedAt}`) and `trusted-device`, both chmod 600. Keep the format compatible.
+- Tokens may be opaque, not JWTs — `parseJwtMetadata` returns null for those.
+- Never commit credentials, tokens or `.har` captures.
+
+## Non-obvious
+
+- `dns.setDefaultResultOrder("ipv4first")` in `src/http.ts` works around a phmdigital.se IPv6 address that blackholes TCP connections. Don't remove it.
+- The identity service sets cookies (`trusted_device`, load-balancer stickiness) that must be resent on the OTP verification call; `HttpClient` handles this with an explicit `Map` jar.
