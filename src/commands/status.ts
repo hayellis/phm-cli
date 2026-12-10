@@ -1,8 +1,8 @@
 import { Command } from "commander";
 import { styleText } from "node:util";
-import { loadOptions } from "../config.js";
+import { createContext } from "../context.js";
 import { renderTable, formatUtc } from "../output.js";
-import { TokenStore, jwtExpiresAt, parseJwtMetadata, type StoredTokens } from "../auth/tokenStore.js";
+import { jwtExpiresAt, parseJwtMetadata, type StoredTokens } from "../auth/tokenStore.js";
 
 export interface TokenStatus {
   token: "access" | "refresh";
@@ -55,7 +55,7 @@ export function statusCommand(): Command {
     .description("Show the cached login: token expiry times and the selected condominium.")
     .option("--json", "print machine-readable JSON")
     .action(async (flags: { json?: boolean }) => {
-      const store = new TokenStore(loadOptions().configDir);
+      const { store } = createContext();
       const tokens = await store.getTokens();
       if (!tokens) {
         if (flags.json) console.log(JSON.stringify({ loggedIn: false, tokenFile: store.tokenFile }, null, 2));

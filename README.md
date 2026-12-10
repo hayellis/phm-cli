@@ -38,13 +38,37 @@ Tokens are cached in `~/.config/phm-digital/tokens.json` (or `$XDG_CONFIG_HOME/p
 
 Shows the cached login: when the access and refresh tokens expire (UTC), how much time each has left, and the selected condominium. Exits with 1 if no login is cached. Pass `--json` for machine-readable output.
 
+### `phm-cli api <path>`
+
+Makes an authenticated request and prints the response, with JSON pretty-printed. The access token is renewed automatically when it's about to expire, and a request that gets a 401 is retried once with a renewed token. Exits with 1 on a non-2xx status.
+
+- A relative path gets an `/api/` prefix. A path starting with `/` is used as-is, e.g. `/identity/v1/users/me`.
+- `{condo}` in the path is replaced with the condominium ID: `-c/--condo`, else `$PHM_CONDOMINIUM_ID`, else the one chosen at login.
+
+| Option | Description |
+|---|---|
+| `-X, --method <method>` | `GET` (default), `POST` (default when a body is given), `PUT`, `PATCH`, `DELETE`, `HEAD` |
+| `-q, --query <key=value>` | Query parameter; repeatable (PHM's `filter` is repeated, e.g. `-q 'filter=type eq NEWS'`) |
+| `-f, --field <key=value>` | JSON body field; numbers, booleans, `null`, arrays and objects are typed. Repeatable |
+| `--input <file>` | JSON body from a file, or `-` for stdin |
+| `-c, --condo <id>` | Condominium ID for `{condo}` |
+| `-i, --include` | Print the status line and response headers |
+| `--raw` | Print the body as received |
+
+```bash
+phm-cli api me/condominiums
+phm-cli api 'condominium/{condo}/board'
+phm-cli api 'condominium/{condo}/events' -q 'filter=type eq NEWS' -q 'order=publishStartDate desc' -q limit=5
+```
+
 ## Environment variables
 
 | Variable | Purpose |
 |---|---|
 | `PHM_EMAIL` / `PHM_PASSWORD` | Login credentials |
-| `PHM_CONDOMINIUM_ID` | Default condominium (falls back to `1234`) |
-| `PHM_LOGIN_VERBOSE=1` | Log each HTTP step (method, path, status, ms) to stderr |
+| `PHM_CONDOMINIUM_ID` | Default condominium: overrides the one chosen at login for `{condo}`; falls back to `1234` |
+| `PHM_ACCESS_TOKEN` / `PHM_REFRESH_TOKEN` | Tokens to use when no login is cached (instead of `phm-cli login`) |
+| `PHM_VERBOSE=1` | Log each HTTP request (method, path, status, ms) to stderr; `PHM_LOGIN_VERBOSE=1` also works |
 | `PHM_BASE_URL` | Override the API host (default `https://phmdigital.se`) |
 
 ## Credentials from 1Password
@@ -85,4 +109,4 @@ mise run test
 
 **"Login needs … but stdin is not a terminal".** The login needs an answer (usually the SMS code) and there's no terminal to type it into. Run it in a terminal, or pass `--otp`/`--email`/`--password`.
 
-**Login hangs.** One of phmdigital.se's IPv6 addresses blackholes connections. The CLI resolves IPv4 first (`src/http.ts`) to avoid it; run with `PHM_LOGIN_VERBOSE=1` to see which call stalls.
+**Login hangs.** One of phmdigital.se's IPv6 addresses blackholes connections. The CLI resolves IPv4 first (`src/http.ts`) to avoid it; run with `PHM_VERBOSE=1` to see which call stalls.

@@ -4,9 +4,15 @@ import path from "node:path";
 export interface PhmOptions {
   baseUrl: string;
   identityClientId: string;
+  /** $PHM_CONDOMINIUM_ID, falling back to 1234. */
   defaultCondominiumId: number;
+  /** $PHM_CONDOMINIUM_ID only (undefined when unset), so callers can prefer the logged-in condominium. */
+  envCondominiumId?: number;
   email?: string;
   password?: string;
+  /** Seed tokens ($PHM_ACCESS_TOKEN / $PHM_REFRESH_TOKEN), used when no tokens.json is cached. */
+  accessToken?: string;
+  refreshToken?: string;
   /** Directory holding tokens.json and trusted-device (shared with the C# `phm` tool). */
   configDir: string;
   verbose: boolean;
@@ -28,9 +34,12 @@ export function loadOptions(env: NodeJS.ProcessEnv = process.env): PhmOptions {
     baseUrl: env.PHM_BASE_URL || DEFAULT_BASE_URL,
     identityClientId: IDENTITY_CLIENT_ID,
     defaultCondominiumId: Number.isFinite(condo) ? condo : DEFAULT_CONDOMINIUM_ID,
+    envCondominiumId: Number.isFinite(condo) ? condo : undefined,
     email: env.PHM_EMAIL || undefined,
     password: env.PHM_PASSWORD || undefined,
+    accessToken: env.PHM_ACCESS_TOKEN || undefined,
+    refreshToken: env.PHM_REFRESH_TOKEN || undefined,
     configDir: defaultConfigDir(env),
-    verbose: env.PHM_LOGIN_VERBOSE === "1",
+    verbose: env.PHM_VERBOSE === "1" || env.PHM_LOGIN_VERBOSE === "1",
   };
 }

@@ -21,14 +21,18 @@ export class TokenStore {
   readonly tokenFile: string;
   readonly trustedDeviceFile: string;
 
-  constructor(configDir: string) {
+  /** `seed` is used when no tokens.json exists (e.g. $PHM_ACCESS_TOKEN / $PHM_REFRESH_TOKEN). */
+  constructor(
+    configDir: string,
+    private readonly seed?: StoredTokens,
+  ) {
     this.tokenFile = path.join(configDir, "tokens.json");
     this.trustedDeviceFile = path.join(configDir, "trusted-device");
   }
 
   async getTokens(): Promise<StoredTokens | null> {
     const text = await readIfExists(this.tokenFile);
-    if (!text) return null;
+    if (!text) return this.seed?.accessToken ? { ...this.seed } : null;
     // The C# store writes camelCase but reads case-insensitively; accept PascalCase too.
     const raw = JSON.parse(text) as Record<string, unknown>;
     const get = (key: string) => raw[key] ?? raw[key[0]!.toUpperCase() + key.slice(1)];

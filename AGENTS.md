@@ -16,8 +16,10 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `src/cli.ts` | Entry point; registers commands, maps errors to exit codes |
 | `src/config.ts` | `loadOptions()` from env + constants (base URL, identity client id, default condo 1234) |
 | `src/http.ts` | `HttpClient` fetch wrapper (base URL, `Accept-Language: se`, manual cookie jar, timeouts, verbose log) + IPv4-first DNS |
-| `src/auth/` | `LoginService` (OTP session flow → `/api/token`), `TokenStore` (tokens.json + trusted-device), models |
-| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`) |
+| `src/auth/` | `LoginService` (OTP session flow → `/api/token`), `TokenStore` (tokens.json + trusted-device, env seed tokens), `TokenRefresher` (refresh 60s before expiry via `/api/token/refresh`, one shared in-flight refresh), models |
+| `src/api/client.ts` | `PhmClient`: authenticated requests; on 401 forces one refresh and retries once. `json`/`get` throw `PhmApiError` on non-2xx; `withQuery` builds repeated query params |
+| `src/context.ts` | `createContext()` wires options → store → http → refresher → client; `resolveCondominiumId` (flag, env, login choice, 1234) |
+| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`) |
 | `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
 
@@ -26,6 +28,8 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 - Inject `fetch` (via `HttpClient`) and the config dir so code is testable; **never hit the real API from tests**.
 - Token storage is shared with the C# tool: `~/.config/phm-digital/tokens.json` (`{accessToken, refreshToken, condominiumId, updatedAt}`) and `trusted-device`, both chmod 600. Keep the format compatible.
 - Tokens may be opaque, not JWTs — `parseJwtMetadata` returns null for those.
+- New data commands should go through `createContext().client` and accept `-c/--condo` via `resolveCondominiumId`.
+- `HttpClient` refuses requests to any origin other than the base URL, so tokens can't leak to another host.
 - Never commit credentials, tokens or `.har` captures.
 
 ## Non-obvious

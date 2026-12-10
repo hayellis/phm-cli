@@ -1,12 +1,11 @@
 import { input, password as passwordPrompt } from "@inquirer/prompts";
 import { Command, InvalidArgumentError } from "commander";
 import { styleText } from "node:util";
-import { loadOptions } from "../config.js";
+import { createContext } from "../context.js";
 import { formatUtc } from "../output.js";
-import { HttpClient } from "../http.js";
 import { LoginService, PhmLoginError, parseVerificationCode } from "../auth/loginService.js";
 import type { TokenResponse } from "../auth/models.js";
-import { TokenStore, jwtExpiresAt, parseJwtMetadata } from "../auth/tokenStore.js";
+import { jwtExpiresAt, parseJwtMetadata } from "../auth/tokenStore.js";
 
 interface LoginFlags {
   code?: string;
@@ -33,9 +32,7 @@ export function loginCommand(): Command {
     .option("--no-remember-device", "do not remember this device; the next login will require a one-time code again")
     .option("-c, --condo <id>", "condominium ID to select", parseCondoId)
     .action(async (flags: LoginFlags) => {
-      const options = loadOptions();
-      const store = new TokenStore(options.configDir);
-      const http = new HttpClient({ baseUrl: options.baseUrl, verbose: options.verbose });
+      const { options, store, http } = createContext();
       const service = new LoginService(http, store, options);
 
       let tokens: TokenResponse;

@@ -6,8 +6,10 @@ dns.setDefaultResultOrder("ipv4first");
 
 export type FetchFn = typeof fetch;
 
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD";
+
 export interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: HttpMethod;
   body?: unknown;
   bearerToken?: string;
   cookies?: Map<string, string>;
@@ -41,7 +43,11 @@ export class HttpClient {
     }
 
     const url = new URL(path, this.opts.baseUrl);
-    if (this.opts.verbose) this.log(`[phm] ${method} ${url.pathname}`);
+    if (url.origin !== new URL(this.opts.baseUrl).origin) {
+      // Never send PHM credentials to another host.
+      throw new Error(`Refusing to call ${url.origin}: only ${this.opts.baseUrl} is allowed.`);
+    }
+    if (this.opts.verbose) this.log(`[phm] ${method} ${url.pathname}${url.search}`);
     const started = performance.now();
     const response = await this.fetchFn(url, {
       method,
