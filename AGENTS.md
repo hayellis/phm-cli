@@ -31,3 +31,4 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 
 - `dns.setDefaultResultOrder("ipv4first")` in `src/http.ts` works around a phmdigital.se IPv6 address that blackholes TCP connections. Don't remove it.
 - The identity service sets cookies (`trusted_device`, load-balancer stickiness) that must be resent on the OTP verification call; `HttpClient` handles this with an explicit `Map` jar.
+- Live login testing: `mise run login` gets PHM_EMAIL/PHM_PASSWORD from 1Password through `[secrets.fnox]` + `fnox.toml`. It needs the system `op` (setgid `onepassword-cli`), not a mise-installed one. With a valid `trusted-device` file no SMS code is needed, so agents can run it without a terminal; if a code is required, ask the user to run it in a terminal.
