@@ -3,12 +3,14 @@ import { Command } from "commander";
 import { styleText } from "node:util";
 import { PhmLoginError } from "./auth/loginService.js";
 import { loginCommand } from "./commands/login.js";
+import { statusCommand } from "./commands/status.js";
 
 const program = new Command("phm-cli")
   .description("Command-line client for the PHM Digital (phmdigital.se) platform.")
   .version("0.1.0")
   .showHelpAfterError()
-  .addCommand(loginCommand());
+  .addCommand(loginCommand())
+  .addCommand(statusCommand());
 
 try {
   await program.parseAsync();

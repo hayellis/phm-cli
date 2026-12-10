@@ -34,6 +34,10 @@ Logs in with email/password; if the identity service asks for it, prompts for th
 
 Tokens are cached in `~/.config/phm-digital/tokens.json` (or `$XDG_CONFIG_HOME/phm-digital/`), chmod 600 — the same file and format as the C# `phm` tool, so the two share a login.
 
+### `phm-cli status`
+
+Shows the cached login: when the access and refresh tokens expire (UTC), how much time each has left, and the selected condominium. Exits with 1 if no login is cached. Pass `--json` for machine-readable output.
+
 ## Environment variables
 
 | Variable | Purpose |

@@ -2,6 +2,7 @@ import { input, password as passwordPrompt } from "@inquirer/prompts";
 import { Command, InvalidArgumentError } from "commander";
 import { styleText } from "node:util";
 import { loadOptions } from "../config.js";
+import { formatUtc } from "../output.js";
 import { HttpClient } from "../http.js";
 import { LoginService, PhmLoginError, parseVerificationCode } from "../auth/loginService.js";
 import type { TokenResponse } from "../auth/models.js";
@@ -80,5 +81,5 @@ function prompt(what: string, ask: () => Promise<string>): Promise<string> {
 
 function formatExpiry(token: string | null | undefined): string {
   const expires = jwtExpiresAt(parseJwtMetadata(token));
-  return expires ? expires.toISOString().replace("T", " ").replace(/\.\d+Z$/, "Z") : "-";
+  return expires ? formatUtc(expires) : "-";
 }

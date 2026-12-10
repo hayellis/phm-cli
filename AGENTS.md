@@ -17,7 +17,8 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `src/config.ts` | `loadOptions()` from env + constants (base URL, identity client id, default condo 1234) |
 | `src/http.ts` | `HttpClient` fetch wrapper (base URL, `Accept-Language: se`, manual cookie jar, timeouts, verbose log) + IPv4-first DNS |
 | `src/auth/` | `LoginService` (OTP session flow → `/api/token`), `TokenStore` (tokens.json + trusted-device), models |
-| `src/commands/` | One file per command, exporting a `Command` factory |
+| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`) |
+| `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
 
 ## Conventions
