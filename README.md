@@ -72,6 +72,8 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 | `resident <id>` | One contract holder: contact, contract, apartment and rent breakdown with the current monthly total |
 | `objects [search]` | Rental objects (apartments, parking, other spaces) with their current holders. The search matches object number, address, zip, city, apartment number or apartment type. Options: `--type` (e.g. `Bostadsrätt,Parkering`), `--apartment-type`, `--limit` (20, max 100), `--offset` |
 | `object <id>` | One object: details, yearly rent, monthly fee breakdown, contract holders over time and mortgages |
+| `contacts [search]` | Contacts (the people and companies holding contracts). The search matches name, email, phone, contact number or personal identity number. Options: `--type` (`PRIVATE`, `COMPANY`), `--limit` (20, max 100), `--offset` |
+| `contact <id>` | One contact: details, every contract they hold or held, and recent invoices addressed to them (`--invoices <n>`, default 5) |
 | `invoices [search]` | Invoices, newest due date first. The search matches name, personal identity number, customer number, invoice number, OCR or contract number, like the board UI's search. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |
 | `invoice <id>` | One invoice with its rows |
 
@@ -82,6 +84,7 @@ phm-cli objects --type Parkering
 phm-cli object <object-id>
 phm-cli residents Andersson
 phm-cli resident <resident-id>
+phm-cli contact <contact-id>              # Contact ID from 'resident'
 phm-cli invoices --resident <resident-id>
 phm-cli invoice <invoice-id>
 phm-cli invoices <invoice-no-or-ocr>          # by invoice number or OCR

@@ -1,5 +1,7 @@
 import type { PhmClient } from "./client.js";
 import type {
+  Contact,
+  ContactInvoice,
   ContractHolderDetail,
   ContractHolderSummary,
   InvoiceDetail,
@@ -155,4 +157,51 @@ export function getObjectHolders(
 
 export function getObjectMortgages(client: PhmClient, condominiumId: number, objectId: number): Promise<Paged<Mortgage>> {
   return client.get(`${base(condominiumId)}/v2/objects/${objectId}/mortgages`, [...paging(100), ...order("mortgageNo desc")]);
+}
+
+export interface ContactSearch {
+  /** Matches name, email, phone, mobile, contact number (externalId) or personal identity number. */
+  text?: string;
+  /** Comma-separated: PRIVATE, COMPANY. */
+  types?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** Contacts: the people and companies in the ledger. */
+export function searchContacts(client: PhmClient, condominiumId: number, s: ContactSearch = {}): Promise<Paged<Contact>> {
+  return client.get(`${base(condominiumId)}/v2/contacts`, [
+    ...paging(s.limit ?? 20, s.offset),
+    ...order("name asc"),
+    ...searchFilter(["name", "email", "phone", "mobilePhone", "externalId", "ssn"], s.text),
+    ...facetFilter("type", s.types),
+  ]);
+}
+
+export function getContact(client: PhmClient, condominiumId: number, id: number): Promise<Contact> {
+  return client.get(`${base(condominiumId)}/v2/contacts/${id}`);
+}
+
+/** Every contract a contact holds or held, newest first. */
+export function getContactContracts(
+  client: PhmClient,
+  condominiumId: number,
+  contactId: number,
+  limit = 20,
+): Promise<Paged<ContractHolderSummary>> {
+  return client.get(`${base(condominiumId)}/v2/contract-holders`, [
+    ...eqFilter("rentalContact.id", contactId),
+    ...paging(limit),
+    ...order("contractFromDate desc"),
+  ]);
+}
+
+/** Invoices addressed to a contact, newest due date first. */
+export function getContactInvoices(
+  client: PhmClient,
+  condominiumId: number,
+  contactId: number,
+  limit = 10,
+): Promise<Paged<ContactInvoice>> {
+  return client.get(`${base(condominiumId)}/v2/contacts/${contactId}/invoices`, [...paging(limit), ...order("dueDate desc")]);
 }

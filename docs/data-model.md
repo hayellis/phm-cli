@@ -75,7 +75,12 @@ The agreement for one object. Fields: `id`, `externalId`, `contractType` (e.g. `
 - **Observed:** comments are attached by `comments?filter=contractHolderId eq {id}`.
 
 ### Contact (`v2/contacts/{id}`)
-A person or company in the ledger, i.e. the holder's identity. Fields: `id`, `externalId`, `erpId`, `customerNumber`, `name`, `email`, `phone`, `mobilePhone`, `ssn`, `type`, `isProtected`, `isActive`, `address1`, `zip`, `city`.
+A person or company in the ledger, i.e. the holder's identity. Condominium 1234 has 218: 215 `PRIVATE`, 3 `COMPANY` (`v2/contact-types` lists those two).
+
+- **Confirmed:** `externalId` is the contact's own number (unique, 218 of 218). `customerNumber` and `erpId` are the same for every contact, so they identify the association's account, not the person.
+- **List:** `v2/contacts` accepts `ilike` filters on `name`, `email`, `phone`, `mobilePhone`, `externalId` and `ssn`, and `eq` on `type` and `isActive`.
+
+Fields: `id`, `externalId`, `erpId`, `customerNumber`, `name`, `email`, `phone`, `mobilePhone`, `ssn`, `type`, `isProtected`, `isActive`, `address1`, `zip`, `city`.
 
 - **Sub-resources:** `v2/contacts/{id}/invoices` and `v2/contract-holders?filter=rentalContact.id eq {id}`.
 - **Observed:** comments are attached by `comments?filter=contactId eq {id}`.

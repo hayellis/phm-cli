@@ -8,9 +8,18 @@ import { apiCommand } from "./commands/api.js";
 import { addressesCommand } from "./commands/addresses.js";
 import { invoiceCommand, invoicesCommand } from "./commands/invoices.js";
 import { objectCommand, objectsCommand } from "./commands/objects.js";
+import { contactCommand, contactsCommand } from "./commands/contacts.js";
 import { residentCommand, residentsCommand } from "./commands/residents.js";
 import { PhmApiError } from "./api/client.js";
 import { PhmAuthError } from "./auth/errors.js";
+
+// Exit quietly when the reader goes away (e.g. `phm-cli residents | head`).
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EPIPE") process.exit(0);
+    throw err;
+  });
+}
 
 const program = new Command("phm-cli")
   .description("Command-line client for the PHM Digital (phmdigital.se) platform.")
@@ -24,6 +33,8 @@ const program = new Command("phm-cli")
   .addCommand(objectCommand())
   .addCommand(residentsCommand())
   .addCommand(residentCommand())
+  .addCommand(contactsCommand())
+  .addCommand(contactCommand())
   .addCommand(invoicesCommand())
   .addCommand(invoiceCommand());
 

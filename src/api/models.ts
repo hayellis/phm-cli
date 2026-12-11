@@ -135,8 +135,11 @@ export interface Mortgage extends Timestamps {
 // ---------------------------------------------------------------------------------------------
 // Contacts (v2/contacts): the person or company in the ledger.
 
+export type ContactType = OpenUnion<"PRIVATE" | "COMPANY">;
+
 export interface ContactSummary {
   id: number;
+  /** The contact's own number in the ledger (unique per contact). */
   externalId?: string;
   name: string;
   email?: string | null;
@@ -144,12 +147,14 @@ export interface ContactSummary {
   mobilePhone?: string | null;
   /** Personal identity number. Never print it. */
   ssn?: string;
-  type?: string;
+  type?: ContactType;
 }
 
 /** `v2/contacts/{id}` and the `contact` embedded in contract-holder detail. */
 export interface Contact extends ContactSummary, FlatAddress, Timestamps {
+  /** Same for every contact in a condominium (the association's ERP account), not per contact. */
   erpId?: string;
+  /** Same for every contact in a condominium, not per contact. */
   customerNumber?: string;
   address2?: string | null;
   isActive?: boolean;
