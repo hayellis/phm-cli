@@ -2,7 +2,7 @@
 
 How PHM Digital's board API models apartments, contracts, people, invoices and addresses, and how the records link. Recovered on 2026-12-11 from three sources:
 
-- **UI recording.** A REA passive recording of the board app (`https://phmdigital.se/board`) while a board member clicked through residents, objects, invoices and owner transfers. It captured 109 requests: URLs, query parameters and response *structure* (field names and types, no values).
+- **UI recordings.** Two REA passive recordings of the board app (`https://phmdigital.se/board`) while a board member clicked through it. They captured 109 + 317 requests: URLs, query parameters and response *structure* (field names and types, no values). The first covered residents, objects, invoices and owner transfers. The second covered customer and supplier invoices, service orders, cases, tasks, inspections and the maintenance calendar.
 - **Static code search.** A text search of the board app's JavaScript (179 files) for endpoint paths. REA's own parser couldn't read these files.
 - **Cross-checks.** Read-only `phm-cli api` calls against condominium 1234, joining IDs across endpoints. The counts below come from these.
 
@@ -34,6 +34,9 @@ erDiagram
     OWNER_TRANSFER ||--o{ BUYER : buyers
     RENTAL_OBJECT ||--o{ MORTGAGE : pledged
     SO_ADDRESS ||--|{ SO_OBJECT : groups
+    SO_OBJECT ||--o{ SERVICE_ORDER : objectId
+    RENTAL_CONTRACT |o--o{ SERVICE_ORDER : "contractExternalId (rare)"
+    SERVICE_ORDER ||--o{ WORK_ORDER : "work-orders"
 ```
 
 `RENTAL_BUILDING`, `RENTAL_CONTRACT`, `RENT_COMPONENT`, `INVOICE_ROW` and `MEMBER_OBJECT` have no endpoint of their own. They only appear embedded in other responses.
@@ -85,6 +88,7 @@ A rent or fee invoice for one contract.
 - **Detail only:** `rows[]` (`text`, `total`, `vat`, `vatPercentage`), `vats[]` and `files[]`.
 - **Observed:** results from `v2/contacts/{id}/invoices` also carry `contractHolderId`.
 - **Confirmed:** `contact` is the person the invoice was **addressed to**. For a co-owned contract that can be the other holder. In one case, the 24 invoices for a contract had a different `contact.id` from the holder being looked up. Filtering by `rentalContractId` alone finds all of them.
+- **Observed:** the customer-invoices page searches with one `ilike` filter across `contact.name`, `contact.ssn`, `contact.externalId`, `externalInvoiceNo`, `ocr` and `rentalContractExternalId`, ordered by `dueDate desc`.
 - **Observed:** the board UI filters a holder's invoices with `rentalContractId` *and* `contact.id`. So it shows no invoices for co-owners who aren't the addressee. That's why `phm-cli invoices --resident` filters on the contract only.
 
 ### Member (`residents`, `members/{id}`)
@@ -112,7 +116,17 @@ Property-maintenance objects (project type "Fastighetsskötsel"), grouped by str
 - `so/object-addresses` returns 32 addresses with 33 `objects[].objectId`. All 33 are `so/objects` IDs, and none is a `v2/objects` ID.
 - **Confirmed:** the only link to rental objects is the address text. 29 of the 32 addresses match some rental object's `address.address1`.
 - That makes `phm-cli addresses` a list of buildings and entrances for service orders. The object IDs it shows are service-object IDs, not apartment IDs.
-- **Observed:** related endpoints include `so/service-orders`, `so/projects`, `so/condominium-projects` and `so/reports`.
+- **Observed:** related endpoints include `so/projects`, `so/condominium-projects`, `so/objects-group` and `so/reports/*`. Reports are made with a POST taking `type`, `format`, `fromDate`, `toDate` and optionally `mode` and `isCompareToLastYear`. The result is fetched later from `me/async-tasks/{id}`.
+
+### Service order (`so/service-orders`, `so/service-orders/{id}`)
+A maintenance or repair request on a service object. Condominium 1234 has 366, all of type `SERVICE_ORDER`.
+
+- **Fields:** `id`, `externalId`, `type`, `objectId` (plus embedded `object`), `projectId`, `afaCodeId` (fault code, list at `so/afa-codes`), `orgUserId`, `contractExternalId`, `apartmentExternalId`, `comments[]`, `attachments[]`, and `externalCreatedAt` (the list is ordered by it).
+- **Sub-resources:** `so/service-orders/{id}/work-orders` (each with `serviceOrderId` and `salesExternalId`) and `so/service-orders/{id}/files/{id}`. A summary is at `so/service-orders/status-summary`.
+- **Confirmed:**
+  - `objectId` → a service object (`so/objects`) for 321 of 366 orders.
+  - `contractExternalId` → a rental contract's `externalId` for all 7 orders that have one. This is the only link found from the maintenance side to the rental ledger. It uses the external ID, not the numeric one.
+- **Observed:** `apartmentExternalId` was empty on every order.
 
 ### Owner transfer (`owner-transfers`, `owner-transfers/{id}`)
 The sale of a Bostadsrätt.
@@ -126,6 +140,24 @@ The sale of a Bostadsrätt.
 
 ### Mortgage (`v2/objects/{id}/mortgages`)
 Pledges registered on an object, ordered by `mortgageNo`. Only the structure was recorded; no data was checked.
+
+## Other areas of the board app
+
+The second recording reached these areas. Their structures were captured but they're outside this model, so their links are only the ID fields seen, not joined in data:
+
+- **Payables (supplier invoices):**
+  - `suppliers`, `suppliers/{id}`
+  - `supplier-invoices`, filtered by `supplierId` or `status`. Each has `supplierId`, `approvalId`, `incomingSupplierInvoiceId`, `profitCenterExternalId`.
+  - `supplier-invoices/{id}/rows`, with `accountExternalId` and `profitCenterExternalId`.
+  - `supplier-invoices/{id}/vouchers`, with `voucher.financialYear.id` and `voucher.voucherSeries`.
+  - `approvals/{id}`: approval levels with users (`orgUserId`).
+  - `outbound-payments`, `me/expenses`, `financial-years`.
+- **Cases** (`cases`, `cases/{id}`): signing cases with `signers[]` (`orgUserId`), `events[]`, `meetingId` (with `meeting.boardYear`), `signedFileId`, `contractId`, `serviceProviderId`. Owner transfers point here through `caseId`.
+- **Tasks** (`tasks`, `tasks/{id}`): `assignedUsers[]`, `meetingId`, `planId`, `inspectionId`, `contractId`, `loanLedgerId`. Plans are at `plans`.
+- **Inspections** (`inspections`, `inspections/{id}`): `inspectionCategoryId` (category list at `inspection-categories`, each with a `serviceProviderId`) and `responsibleServiceProviderId`.
+- **Maintenance calendar:** a POST to `maintenance/calendar` with `projectId`, `periodStart` and `periodEnd`. It returns categories, then sub-categories, then tasks, then occurrences. Files are at `maintenance-task-occurrence/{id}/files/{id}`.
+- **Service providers:** `service-providers`, `service-provider-condominiums`, `integration-projects`.
+- **Other:** `warnings`.
 
 ## Other endpoints
 
