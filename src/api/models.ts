@@ -349,6 +349,7 @@ export interface Member extends Timestamps {
   name: string;
   email?: string | null;
   phone?: string | null;
+  /** For private members this holds their personal identity number. Never print it. */
   organizationNo?: string | null;
   /** Summary of the member's apartments; the list is sorted by it. */
   apartmentsInfo?: string;
@@ -361,14 +362,16 @@ export interface Member extends Timestamps {
   rentalObjects?: MemberObject[];
 }
 
-/** `members/{id}`: the member as a portal user. */
+/** `members/{id}`: the member as a portal user. The `{id}` is the portal-user ID (`Member.orgUserId`), not `Member.id`. */
 export interface MemberDetail extends Timestamps {
+  /** Portal-user ID. */
   id: number;
   userId?: string;
   condominiumId?: number;
   name: string;
   email?: string | null;
   phone?: string | null;
+  /** Personal identity number for private members. Never print it. */
   organizationNo?: string | null;
   organizationType?: string;
   rentalContactId?: number | null;

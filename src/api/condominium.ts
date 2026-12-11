@@ -6,6 +6,8 @@ import type {
   ContractHolderSummary,
   InvoiceDetail,
   InvoiceItem,
+  Member,
+  MemberDetail,
   Mortgage,
   ObjectAddress,
   OwnerTransfer,
@@ -347,4 +349,31 @@ export function getShareTransaction(client: PhmClient, condominiumId: number, id
 export function uniqueTransactions(transactions: ShareTransaction[]): ShareTransaction[] {
   const seen = new Set<number>();
   return transactions.filter((t) => !seen.has(t.id) && seen.add(t.id));
+}
+
+export interface MemberSearch {
+  /** Matches name, email, phone, apartments or personal identity number. */
+  text?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** The member register (`residents`), sorted by apartment like the board UI. */
+export function searchMembers(client: PhmClient, condominiumId: number, s: MemberSearch = {}): Promise<Paged<Member>> {
+  return client.get(`${base(condominiumId)}/residents`, [
+    ...paging(s.limit ?? 20, s.offset),
+    ...order("apartmentsInfo asc"),
+    ...searchFilter(["name", "email", "phone", "apartmentsInfo", "organizationNo"], s.text),
+  ]);
+}
+
+/** One register entry by its register ID (there is no `residents/{id}` for it). */
+export async function getMember(client: PhmClient, condominiumId: number, id: number): Promise<Member | null> {
+  const result = await client.get<Paged<Member>>(`${base(condominiumId)}/residents`, eqFilter("id", id));
+  return result.results[0] ?? null;
+}
+
+/** The member's portal account; takes the portal-user ID (`Member.orgUserId`). */
+export function getMemberPortalUser(client: PhmClient, condominiumId: number, orgUserId: number): Promise<MemberDetail> {
+  return client.get(`${base(condominiumId)}/members/${orgUserId}`);
 }

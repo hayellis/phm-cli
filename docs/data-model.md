@@ -102,10 +102,14 @@ A rent or fee invoice for one contract.
 - **Observed:** the customer-invoices page searches with one `ilike` filter across `contact.name`, `contact.ssn`, `contact.externalId`, `externalInvoiceNo`, `ocr` and `rentalContractExternalId`, ordered by `dueDate desc`.
 - **Observed:** the board UI filters a holder's invoices with `rentalContractId` *and* `contact.id`. So it shows no invoices for co-owners who aren't the addressee. That's why `phm-cli invoices --resident` filters on the contract only.
 
-### Member (`residents`, `members/{id}`)
+### Member (`residents`; portal account at `members/{orgUserId}`)
 The association's **member register**. It's separate from the contract ledger; "residents" in the URL means members here, not contract holders. Condominium 1234 has 191 members.
 
 - **Fields:** `id`, `name`, `email`, `phone`, `organizationNo`, `apartmentsInfo` (the list is sorted by this), `orgUserId` and `orgUser` (portal login), `rentalContactId`, `rentalContactExternalId`.
+- **Confirmed:** for private members, `organizationNo` holds the **personal identity number** (all 100 set values checked). It's a plain field, not flagged like `ssn`, so it must never be printed.
+- **Confirmed:** `members/{id}` takes the **portal-user ID** (`orgUserId`). A register `id` returns 404. There's no `residents/{id}`; use `residents?filter=id eq {id}`. `v2/members` answers GET with 405.
+- **Confirmed filters:** `ilike` on `name`, `email`, `phone`, `apartmentsInfo` and `organizationNo`; `eq` on `id` and `orgUserId`. The UI searches only `name` and `email`.
+- **Portal account fields (`members/{orgUserId}`):** `userId`, `name`, `email`, `phone`, `organizationNo`, `organizationType` (e.g. `PRIVATE`), `lastLoginAt`, `expireAt`, `rentalContactId`, `visitingAddress`.
 - **Confirmed:**
   - 54 members have a `rentalContactId`, and all 54 match a contact.
   - 46 members have a portal user (`orgUserId`).

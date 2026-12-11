@@ -63,7 +63,7 @@ phm-cli api 'condominium/{condo}/events' -q 'filter=type eq NEWS' -q 'order=publ
 
 ### Data commands
 
-All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the raw API response, which includes more fields than the tables, such as personal identity numbers and service orders' door codes. The tables never show those.
+All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the raw API response, which includes more fields than the tables, such as personal identity numbers (including members' `organizationNo`) and service orders' door codes. The tables never show those.
 
 | Command | Shows |
 |---|---|
@@ -72,6 +72,8 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 | `resident <id>` | One contract holder: contact, contract, apartment and rent breakdown with the current monthly total |
 | `objects [search]` | Rental objects (apartments, parking, other spaces) with their current holders. The search matches object number, address, zip, city, apartment number or apartment type. Options: `--type` (e.g. `Bostadsrätt,Parkering`), `--apartment-type`, `--limit` (20, max 100), `--offset` |
 | `object <id>` | One object: details, yearly rent, monthly fee breakdown, contract holders over time, ownership history and mortgages |
+| `members [search]` | The member register: association members, their apartments and last portal login. The search matches name, email, phone, apartment or personal identity number. Options: `--limit` (20, max 100), `--offset` |
+| `member <id>` | One member: contact details, portal account and the objects they're registered for, with the matching contract-holder IDs |
 | `contacts [search]` | Contacts (the people and companies holding contracts). The search matches name, email, phone, contact number or personal identity number. Options: `--type` (`PRIVATE`, `COMPANY`), `--limit` (20, max 100), `--offset` |
 | `contact <id>` | One contact: details, every contract they hold or held, and recent invoices addressed to them (`--invoices <n>`, default 5) |
 | `share-transactions [search]` | The ownership register: every sale, inheritance and change of share, newest first. The search matches a buyer's or seller's name, apartment number or transaction number. Options: `--object <id>`, `--contact <id>`, `--since <yyyy-mm-dd>`, `--heritage` / `--no-heritage`, `--limit` (20, max 100), `--offset` |
@@ -91,6 +93,7 @@ phm-cli object <object-id>
 phm-cli residents Andersson
 phm-cli resident <resident-id>
 phm-cli contact <contact-id>              # Contact ID from 'resident'
+phm-cli members Andersson
 phm-cli invoices --resident <resident-id>
 phm-cli share-transactions --object <object-id>   # ownership history
 phm-cli owner-transfers --status REGISTERED

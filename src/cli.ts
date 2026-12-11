@@ -9,6 +9,7 @@ import { addressesCommand } from "./commands/addresses.js";
 import { invoiceCommand, invoicesCommand } from "./commands/invoices.js";
 import { objectCommand, objectsCommand } from "./commands/objects.js";
 import { contactCommand, contactsCommand } from "./commands/contacts.js";
+import { memberCommand, membersCommand } from "./commands/members.js";
 import { ownerTransferCommand, ownerTransfersCommand } from "./commands/ownerTransfers.js";
 import { serviceOrderCommand, serviceOrdersCommand } from "./commands/serviceOrders.js";
 import { shareTransactionCommand, shareTransactionsCommand } from "./commands/shareTransactions.js";
@@ -36,6 +37,8 @@ const program = new Command("phm-cli")
   .addCommand(objectCommand())
   .addCommand(residentsCommand())
   .addCommand(residentCommand())
+  .addCommand(membersCommand())
+  .addCommand(memberCommand())
   .addCommand(contactsCommand())
   .addCommand(contactCommand())
   .addCommand(shareTransactionsCommand())
