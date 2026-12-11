@@ -400,6 +400,93 @@ export interface ObjectAddress {
   }[];
 }
 
+export type ServiceOrderStatus = OpenUnion<"NEW" | "ONGOING" | "PAUSED" | "COMPLETED" | "CANCELED">;
+/** "RECURING_ORDER" is PHM's spelling. */
+export type ServiceOrderType = OpenUnion<"SERVICE_ORDER" | "ADD_ON_ORDER" | "RECURING_ORDER">;
+
+/**
+ * `so/service-orders` and `so/service-orders/{id}`: a maintenance or repair request on a service object.
+ * Carries door codes and master-key details: never print `appartmentDoorCode`, `appartmentMasterKey`
+ * or `reporterSsn` in human output.
+ */
+export interface ServiceOrder extends Timestamps {
+  id: number;
+  externalId?: string;
+  /** The contractor's case number. */
+  registrationNumber?: string;
+  type: ServiceOrderType;
+  status: ServiceOrderStatus;
+  /** e.g. LOW, MEDIUM. */
+  priority?: string;
+  title?: string;
+  description?: string;
+  internalNotes?: string;
+  /** When the order was created in the contractor's system; lists are ordered by it. */
+  externalCreatedAt?: IsoDateTime;
+  workStart?: IsoDateTime | null;
+  workEnd?: IsoDateTime | null;
+  workReport?: string | null;
+  workingSite?: string;
+  placeOfService?: string | null;
+  accessType?: string;
+  /** Service object (`ServiceObject.id`), not a rental object. */
+  objectId: number;
+  object?: { id: number; address?: string; zip?: string; city?: string; type?: string; projectType?: ProjectType };
+  projectId?: number;
+  project?: { id: number; name: string; systemId?: string };
+  /** Matches a rental contract's `externalId` when set (rare). */
+  contractExternalId?: string | null;
+  appartmentNumber?: string;
+  /** Door code. Never print it. */
+  appartmentDoorCode?: string;
+  /** Master-key details. Never print them. */
+  appartmentMasterKey?: string;
+  appartmentMasterKeyAllowEntry?: boolean;
+  hasPetsInApartment?: boolean;
+  reporterName?: string;
+  reporterEmail?: string;
+  reporterPhone?: string;
+  /** Personal identity number. Never print it. */
+  reporterSsn?: string | null;
+  residentName?: string | null;
+  orgUserId?: number | null;
+  afaCodeId?: number | null;
+  /** Fault classification. */
+  afaCode?: { id: number; code: string; name: string; parent?: { id: number; code: string; name: string } } | null;
+  isTaxDeductible?: boolean;
+  invoicingCost?: Money;
+  invoiceTotalAmount?: Money | null;
+  originSystem?: string;
+  syncStatus?: string;
+  comments?: ServiceOrderComment[];
+}
+
+export interface ServiceOrderComment extends Timestamps {
+  id: number;
+  serviceOrderId: number;
+  text: string;
+  /** Who wrote it at the contractor. */
+  salesName?: string;
+  source?: string;
+  isVisible?: boolean;
+  isRead?: boolean;
+  externalCreatedAt?: IsoDateTime;
+}
+
+/** `so/service-orders/{id}/work-orders`: work done on a service order. */
+export interface WorkOrder extends Timestamps {
+  id: number;
+  serviceOrderId: number;
+  externalId?: string;
+  date?: IsoDateTime;
+  description?: string;
+  salesName?: string;
+  salesExternalId?: string;
+}
+
+/** `so/service-orders/status-summary`: counts per status, plus `total`. */
+export type ServiceOrderStatusSummary = Record<string, number>;
+
 /** `so/objects` item. Only field names were captured; the types here are inferred. */
 export interface ServiceObject extends Timestamps {
   id: number;

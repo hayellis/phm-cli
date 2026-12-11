@@ -63,7 +63,7 @@ phm-cli api 'condominium/{condo}/events' -q 'filter=type eq NEWS' -q 'order=publ
 
 ### Data commands
 
-All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the raw API response, which includes more fields than the tables, such as personal identity numbers. The tables never show identity numbers.
+All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the raw API response, which includes more fields than the tables, such as personal identity numbers and service orders' door codes. The tables never show those.
 
 | Command | Shows |
 |---|---|
@@ -76,6 +76,8 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 | `contact <id>` | One contact: details, every contract they hold or held, and recent invoices addressed to them (`--invoices <n>`, default 5) |
 | `owner-transfers [search]` | Owner transfers (sales of bostadsrätter), newest first. The search matches broker name, broker company, apartment number or apartment identity number. Options: `--status` (e.g. `REGISTERED,CANCELLED`), `--object <id>`, `--limit` (20, max 100), `--offset` |
 | `owner-transfer <id>` | One transfer: object, dates, debt check, broker, buyers and signers |
+| `service-orders [search]` | Service orders (maintenance and repair requests), newest first. The search matches title, description, registration number, reporter, apartment number or address. Options: `--status` (`NEW`, `ONGOING`, `PAUSED`, `COMPLETED`, `CANCELED`), `--type` (default `SERVICE_ORDER,ADD_ON_ORDER`; also `RECURING_ORDER`), `--object <id>`, `--since <yyyy-mm-dd>`, `--summary` (counts per status), `--limit` (20, max 100), `--offset` |
+| `service-order <id>` | One service order: details, description, internal notes, comments and work done. Door codes and master-key details are never shown |
 | `invoices [search]` | Invoices, newest due date first. The search matches name, personal identity number, customer number, invoice number, OCR or contract number, like the board UI's search. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |
 | `invoice <id>` | One invoice with its rows |
 
@@ -89,6 +91,8 @@ phm-cli resident <resident-id>
 phm-cli contact <contact-id>              # Contact ID from 'resident'
 phm-cli invoices --resident <resident-id>
 phm-cli owner-transfers --status REGISTERED
+phm-cli service-orders --status ONGOING
+phm-cli service-orders --summary --since 2026-01-01
 phm-cli invoice <invoice-id>
 phm-cli invoices <invoice-no-or-ocr>          # by invoice number or OCR
 ```

@@ -124,7 +124,16 @@ Property-maintenance objects (project type "Fastighetsskötsel"), grouped by str
 - **Observed:** related endpoints include `so/projects`, `so/condominium-projects`, `so/objects-group` and `so/reports/*`. Reports are made with a POST taking `type`, `format`, `fromDate`, `toDate` and optionally `mode` and `isCompareToLastYear`. The result is fetched later from `me/async-tasks/{id}`.
 
 ### Service order (`so/service-orders`, `so/service-orders/{id}`)
-A maintenance or repair request on a service object. Condominium 1234 has 366, all of type `SERVICE_ORDER`.
+A maintenance or repair request on a service object. Condominium 1234 has 366, all of type `SERVICE_ORDER`: 361 `COMPLETED` and 5 `ONGOING`.
+
+- **Values:**
+  - Statuses: `NEW`, `ONGOING`, `PAUSED`, `COMPLETED`, `CANCELED`. These are the keys of `so/service-orders/status-summary`.
+  - Types: `SERVICE_ORDER`, `ADD_ON_ORDER`, `RECURING_ORDER` (PHM's spelling). The board UI lists the first two together and recurring orders separately.
+- **Confirmed filters:**
+  - `ilike` on `title`, `description`, `registrationNumber`, `externalId`, `reporterName`, `residentName`, `appartmentNumber`, `object.address` and `contractExternalId`.
+  - `eq` on `status`, `type` and `objectId`.
+  - `externalCreatedAt ge` needs a full timestamp such as `2026-11-01T00:00:00Z`; a bare date returns HTTP 400.
+- **Sensitive:** the detail includes `appartmentDoorCode`, `appartmentMasterKey`, `appartmentMasterKeyAllowEntry` and `reporterSsn`. These must never be printed.
 
 - **Fields:** `id`, `externalId`, `type`, `objectId` (plus embedded `object`), `projectId`, `afaCodeId` (fault code, list at `so/afa-codes`), `orgUserId`, `contractExternalId`, `apartmentExternalId`, `comments[]`, `attachments[]`, and `externalCreatedAt` (the list is ordered by it).
 - **Sub-resources:** `so/service-orders/{id}/work-orders` (each with `serviceOrderId` and `salesExternalId`) and `so/service-orders/{id}/files/{id}`. A summary is at `so/service-orders/status-summary`.

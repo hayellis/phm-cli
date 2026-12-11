@@ -21,7 +21,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `src/api/query.ts` | PHM query builders (port of C# PhmQuery): `searchFilter` (ilike, escaped), `facetFilter` (CSV → or-filter, rejects ` or `), `dateFilter` (strict yyyy-mm-dd), `eqFilter`, `paging`, `order` |
 | `src/api/condominium.ts`, `src/api/models.ts` | Typed endpoint functions over `PhmClient`; response types for every entity in `docs/data-model.md` (unconfirmed links noted in comments) |
 | `src/context.ts` | `createContext()` wires options → store → http → refresher → client; `resolveCondominiumId` (flag, env, login choice, 1234) |
-| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`, `addresses`, `objects`/`object`, `residents`/`resident`, `contacts`/`contact`, `owner-transfers`/`owner-transfer`, `invoices`/`invoice`); data commands use `dataCommand()`/`dataContext()` from `shared.ts` |
+| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`, `addresses`, `objects`/`object`, `residents`/`resident`, `contacts`/`contact`, `owner-transfers`/`owner-transfer`, `service-orders`/`service-order`, `invoices`/`invoice`); data commands use `dataCommand()`/`dataContext()` from `shared.ts` |
 | `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
 
@@ -32,7 +32,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 - Token storage is shared with the C# tool: `~/.config/phm-digital/tokens.json` (`{accessToken, refreshToken, condominiumId, updatedAt}`) and `trusted-device`, both chmod 600. Keep the format compatible.
 - Tokens may be opaque, not JWTs — `parseJwtMetadata` returns null for those.
 - New data commands: build with `dataCommand(name)` (adds `-c/--condo`, `--json`), get the client and condominium with `dataContext(flags)`, put the endpoint in `src/api/condominium.ts`, and keep row/detail formatting in exported pure functions so it can be tested. `--json` prints the raw response.
-- Human output must never include `ssn` (personnummer); tests assert this.
+- Human output must never include `ssn` (personnummer) or a service order's `appartmentDoorCode`/`appartmentMasterKey`/`reporterSsn`; tests assert this.
 - API quirks: list endpoints reject `limit` > 100 (`-1` = all works for some, e.g. object-addresses, which otherwise pages at 20). Contract-holder lists use `rentalContact`, details use `contact`. Invoices carry the contact they were addressed to, so for co-owners filter by `rentalContractId`, not `contact.id`.
 - `HttpClient` refuses requests to any origin other than the base URL, so tokens can't leak to another host.
 - Never commit credentials, tokens or `.har` captures.

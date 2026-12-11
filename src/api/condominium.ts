@@ -12,8 +12,11 @@ import type {
   OwnerTransferBuyer,
   Paged,
   RentalObject,
+  ServiceOrder,
+  ServiceOrderStatusSummary,
+  WorkOrder,
 } from "./models.js";
-import { dateFilter, eqFilter, facetFilter, order, paging, searchFilter } from "./query.js";
+import { dateFilter, eqFilter, facetFilter, order, paging, searchFilter, type QueryPairs } from "./query.js";
 
 const base = (condominiumId: number) => `/api/condominium/${condominiumId}`;
 
@@ -239,4 +242,65 @@ export function getOwnerTransfer(client: PhmClient, condominiumId: number, id: n
 
 export function getOwnerTransferBuyers(client: PhmClient, condominiumId: number, id: number): Promise<Paged<OwnerTransferBuyer>> {
   return client.get(`${base(condominiumId)}/owner-transfers/${id}/buyers`, [...paging(100), ...order("id asc")]);
+}
+
+/** The types the board UI lists by default (recurring orders have their own view). */
+export const DEFAULT_SERVICE_ORDER_TYPES = "SERVICE_ORDER,ADD_ON_ORDER";
+
+export interface ServiceOrderSearch {
+  /** Matches title, description, registration number, reporter, apartment number or address. */
+  text?: string;
+  /** Comma-separated (NEW, ONGOING, PAUSED, COMPLETED, CANCELED); default: any. */
+  statuses?: string;
+  /** Comma-separated; default SERVICE_ORDER,ADD_ON_ORDER. */
+  types?: string;
+  objectId?: number;
+  /** Created on or after this date, yyyy-mm-dd. */
+  since?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** `externalCreatedAt ge` needs a full timestamp; a bare date is rejected with HTTP 400. */
+function sinceFilter(date: string | undefined): QueryPairs {
+  const [pair] = dateFilter("externalCreatedAt", "ge", date);
+  return pair ? [["filter", `${pair[1]}T00:00:00Z`]] : [];
+}
+
+export function searchServiceOrders(
+  client: PhmClient,
+  condominiumId: number,
+  s: ServiceOrderSearch = {},
+): Promise<Paged<ServiceOrder>> {
+  return client.get(`${base(condominiumId)}/so/service-orders`, [
+    ...facetFilter("type", s.types ?? DEFAULT_SERVICE_ORDER_TYPES),
+    ...paging(s.limit ?? 20, s.offset),
+    ...order("externalCreatedAt desc"),
+    ...searchFilter(
+      ["title", "description", "registrationNumber", "reporterName", "residentName", "appartmentNumber", "object.address"],
+      s.text,
+    ),
+    ...facetFilter("status", s.statuses),
+    ...eqFilter("objectId", s.objectId),
+    ...sinceFilter(s.since),
+  ]);
+}
+
+export function getServiceOrder(client: PhmClient, condominiumId: number, id: number): Promise<ServiceOrder> {
+  return client.get(`${base(condominiumId)}/so/service-orders/${id}`);
+}
+
+export function getWorkOrders(client: PhmClient, condominiumId: number, serviceOrderId: number): Promise<Paged<WorkOrder>> {
+  return client.get(`${base(condominiumId)}/so/service-orders/${serviceOrderId}/work-orders`, [
+    ...paging(-1),
+    ...order("createdAt desc"),
+  ]);
+}
+
+export function getServiceOrderStatusSummary(
+  client: PhmClient,
+  condominiumId: number,
+  since?: string,
+): Promise<ServiceOrderStatusSummary> {
+  return client.get(`${base(condominiumId)}/so/service-orders/status-summary`, sinceFilter(since));
 }
