@@ -70,7 +70,7 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 | `addresses` | Every property-maintenance address with its service-object IDs. These are not apartment IDs; see [docs/data-model.md](docs/data-model.md) |
 | `residents [search]` | Contract holders matching name, phone, email or apartment number. Options: `--relation`, `--status` (default `VALID`), `--all-statuses`, `--apartment-type`, `--object-type` (comma-separated lists), `--from-date`/`--to-date` (contract start, `yyyy-mm-dd`), `--limit` (20, max 100), `--offset` |
 | `resident <id>` | One contract holder: contact, contract, apartment and rent breakdown with the current monthly total |
-| `invoices` | Invoices, newest due date first. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |
+| `invoices [search]` | Invoices, newest due date first. The search matches name, personal identity number, customer number, invoice number, OCR or contract number, like the board UI's search. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |
 | `invoice <id>` | One invoice with its rows |
 
 The ID column in each list is what the matching single-record command takes:
@@ -80,6 +80,7 @@ phm-cli residents Andersson
 phm-cli resident <resident-id>
 phm-cli invoices --resident <resident-id>
 phm-cli invoice <invoice-id>
+phm-cli invoices <invoice-no-or-ocr>          # by invoice number or OCR
 ```
 
 For co-owned apartments, an invoice is addressed to one owner's contact. So `--contact` with another owner's contact ID finds nothing, while `--resident` (contract-based) finds them all.

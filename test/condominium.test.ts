@@ -94,6 +94,17 @@ describe("condominium endpoints", () => {
     expect([p.get("limit"), p.get("order")]).toEqual(["3", "dueDate desc"]);
   });
 
+  it("searches invoices with the board UI's fields, combined with other filters", async () => {
+    mock.reply(200, { total: 0, results: [] });
+    await getInvoices(client, 1234, { text: "4381%", rentalContractId: 7 });
+    const filters = params(lastUrl()).getAll("filter");
+    expect(filters[0]).toBe("rentalContractId eq 7");
+    expect(filters[1]).toBe(
+      "contact.name ilike %4381\\%% or contact.ssn ilike %4381\\%% or contact.externalId ilike %4381\\%% or " +
+        "externalInvoiceNo ilike %4381\\%% or ocr ilike %4381\\%% or rentalContractExternalId ilike %4381\\%%",
+    );
+  });
+
   it("gets one invoice", async () => {
     mock.reply(200, { id: 9 });
     await getInvoice(client, 1234, 9);

@@ -65,7 +65,19 @@ export function getContractHolder(client: PhmClient, condominiumId: number, id: 
   return client.get(`${base(condominiumId)}/v2/contract-holders/${id}`);
 }
 
+/** The fields the board UI's customer-invoice search matches. */
+export const INVOICE_SEARCH_FIELDS = [
+  "contact.name",
+  "contact.ssn",
+  "contact.externalId",
+  "externalInvoiceNo",
+  "ocr",
+  "rentalContractExternalId",
+];
+
 export interface InvoiceSearch {
+  /** Matches name, personal identity number, customer number, invoice number, OCR or contract number. */
+  text?: string;
   rentalContractId?: number;
   contactId?: number;
   limit?: number;
@@ -76,6 +88,7 @@ export function getInvoices(client: PhmClient, condominiumId: number, s: Invoice
   return client.get(`${base(condominiumId)}/v2/invoices`, [
     ...eqFilter("rentalContractId", s.rentalContractId),
     ...eqFilter("contact.id", s.contactId),
+    ...searchFilter(INVOICE_SEARCH_FIELDS, s.text),
     ...paging(s.limit ?? 10, s.offset),
     ...order("dueDate desc"),
   ]);

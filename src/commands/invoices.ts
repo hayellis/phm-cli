@@ -66,16 +66,17 @@ export async function resolveInvoiceFilter(
 
 export function invoicesCommand(): Command {
   return dataCommand("invoices")
-    .description("List invoices, newest due date first; filter by resident, contract or contact.")
+    .description("List invoices, newest due date first; search, or filter by resident, contract or contact.")
+    .argument("[search]", "text to match in name, personal identity number, customer number, invoice number, OCR or contract number")
     .option("--resident <id>", "contract holder ID (from 'phm-cli residents'); shows its contract's invoices", parsePositiveInt)
     .option("--contract <id>", "rental contract ID", parsePositiveInt)
     .option("--contact <id>", "contact ID", parsePositiveInt)
     .option("--limit <n>", "results per page (max 100)", parseLimit, 10)
     .option("--offset <n>", "results to skip", parseNonNegativeInt, 0)
-    .action(async (flags: InvoicesFlags) => {
+    .action(async (search: string | undefined, flags: InvoicesFlags) => {
       const { client, condominiumId } = await dataContext(flags);
       const filter = await resolveInvoiceFilter(client, condominiumId, flags);
-      const result = await getInvoices(client, condominiumId, { ...filter, limit: flags.limit, offset: flags.offset });
+      const result = await getInvoices(client, condominiumId, { ...filter, text: search, limit: flags.limit, offset: flags.offset });
       if (flags.json) return printJson(result);
       if (result.results.length === 0 && flags.offset === 0) return console.log("No matching invoices.");
       if (result.results.length > 0) {
