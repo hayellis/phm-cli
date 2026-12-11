@@ -115,6 +115,36 @@ For co-owned apartments, an invoice is addressed to one owner's contact. So `--c
 | `PHM_VERBOSE=1` | Log each HTTP request (method, path, status, ms) to stderr; `PHM_LOGIN_VERBOSE=1` also works |
 | `PHM_BASE_URL` | Override the API host (default `https://phmdigital.se`) |
 
+## Exporting all data
+
+```bash
+phm-cli export                      # ./phm-export-<condo>-<date>-<time>/
+phm-cli export backup/ --lists-only # list endpoints only (~60 requests, seconds)
+```
+
+`phm-cli export [dir]` writes every list in [docs/data-model.md](docs/data-model.md) as one JSON file per entity, fully paged and without the UI's default filters:
+- objects, contract holders (all statuses), contacts, invoices, members
+- service orders (all types), share transactions, owner transfers
+- service objects, addresses, and `lookups.json`
+
+By default it also fetches the per-record details the lists leave out:
+- object details (building, rent components)
+- mortgages
+- contract-holder details
+- invoice rows
+- service-order work orders
+- owner-transfer buyers
+- members' portal accounts
+
+For condominium 1234 that's about 4,500 requests and a few minutes. `--lists-only` skips the details, and `--concurrency <n>` (default 4, max 8) sets how many run in parallel.
+
+`manifest.json` records the condominium, the time, the counts per file (and the API's totals), whether the data is redacted, and any detail requests that failed. Failed details don't stop the export; the command then exits with 1.
+
+**Privacy:**
+- Personal identity numbers and door codes are blanked unless you pass `--include-sensitive`.
+- Even redacted, the export holds residents' names, contact details and payment history. The directory is created 0700 and every file 0600.
+- `phm-export-*/` is git-ignored, and the command won't write into a non-empty directory.
+
 ## Exploring the data model
 
 ```bash

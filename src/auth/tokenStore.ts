@@ -1,5 +1,5 @@
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { readIfExists, writePrivate } from "../fs.js";
 import type { TokenResponse } from "./models.js";
 
 /** On-disk format of tokens.json — identical to the C# tool's `StoredTokens` so both can share it. */
@@ -83,19 +83,4 @@ export function parseJwtMetadata(token: string | null | undefined): JwtMetadata 
 
 export function jwtExpiresAt(meta: JwtMetadata | null): Date | null {
   return typeof meta?.exp === "number" ? new Date(meta.exp * 1000) : null;
-}
-
-async function readIfExists(file: string): Promise<string | null> {
-  try {
-    return await readFile(file, "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw err;
-  }
-}
-
-async function writePrivate(file: string, content: string): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  await writeFile(file, content, { mode: 0o600 });
-  if (process.platform !== "win32") await chmod(file, 0o600);
 }

@@ -21,9 +21,11 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `src/api/query.ts` | PHM query builders (port of C# PhmQuery): `searchFilter` (ilike, escaped), `facetFilter` (CSV → or-filter, rejects ` or `), `dateFilter` (strict yyyy-mm-dd), `eqFilter`, `paging`, `order` |
 | `src/api/condominium.ts`, `src/api/models.ts` | Typed endpoint functions over `PhmClient`; response types for every entity in `docs/data-model.md` (unconfirmed links noted in comments) |
 | `src/context.ts` | `createContext()` wires options → store → http → refresher → client; `resolveCondominiumId` (flag, env, login choice, 1234) |
-| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`, `addresses`, `objects`/`object`, `residents`/`resident`, `members`/`member`, `contacts`/`contact`, `share-transactions`/`share-transaction`, `owner-transfers`/`owner-transfer`, `service-orders`/`service-order`, `invoices`/`invoice`); data commands use `dataCommand()`/`dataContext()` from `shared.ts` |
+| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`, `export`, `addresses`, `objects`/`object`, `residents`/`resident`, `members`/`member`, `contacts`/`contact`, `share-transactions`/`share-transaction`, `owner-transfers`/`owner-transfer`, `service-orders`/`service-order`, `invoices`/`invoice`); data commands use `dataCommand()`/`dataContext()` from `shared.ts` |
 | `src/redact.ts`, `src/api/paths.ts` | `redactSensitive` (blanks identity numbers and door codes at any depth) and `isAllowedApiPath` (condominium-relative GET paths only) |
 | `scripts/explore.ts`, `scripts/explore.html` | `mise run explore`: local data-model explorer (doc + diagram + live read-only API panel through the redacting proxy) |
+| `src/export/` | `phm-cli export`: `collect.ts` (`fetchAllPages`, `withRetry` on 429/5xx/timeouts, `mapPool` bounded concurrency) and `export.ts` (`LISTS`/`DETAILS`/`LOOKUPS` specs, `runExport` → manifest). Add new entities to those specs |
+| `src/fs.ts` | `writePrivate` (0600 files, 0700 dirs) and `readIfExists`, shared by the token store and the export |
 | `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
 

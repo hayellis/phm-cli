@@ -2,9 +2,11 @@
 import { Command } from "commander";
 import { styleText } from "node:util";
 import { PhmLoginError } from "./auth/loginService.js";
+import { VERSION } from "./version.js";
 import { loginCommand } from "./commands/login.js";
 import { statusCommand } from "./commands/status.js";
 import { apiCommand } from "./commands/api.js";
+import { exportCommand } from "./commands/export.js";
 import { addressesCommand } from "./commands/addresses.js";
 import { invoiceCommand, invoicesCommand } from "./commands/invoices.js";
 import { objectCommand, objectsCommand } from "./commands/objects.js";
@@ -27,11 +29,12 @@ for (const stream of [process.stdout, process.stderr]) {
 
 const program = new Command("phm-cli")
   .description("Command-line client for the PHM Digital (phmdigital.se) platform.")
-  .version("0.1.0")
+  .version(VERSION)
   .showHelpAfterError()
   .addCommand(loginCommand())
   .addCommand(statusCommand())
   .addCommand(apiCommand())
+  .addCommand(exportCommand())
   .addCommand(addressesCommand())
   .addCommand(objectsCommand())
   .addCommand(objectCommand())

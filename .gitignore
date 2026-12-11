@@ -3,3 +3,4 @@ dist/
 *.har
 .env
 .claude/settings.local.json
+phm-export-*/
