@@ -4,8 +4,10 @@ import type {
   ContractHolderSummary,
   InvoiceDetail,
   InvoiceItem,
+  Mortgage,
   ObjectAddress,
   Paged,
+  RentalObject,
 } from "./models.js";
 import { dateFilter, eqFilter, facetFilter, order, paging, searchFilter } from "./query.js";
 
@@ -96,4 +98,61 @@ export function getInvoices(client: PhmClient, condominiumId: number, s: Invoice
 
 export function getInvoice(client: PhmClient, condominiumId: number, id: number): Promise<InvoiceDetail> {
   return client.get(`${base(condominiumId)}/v2/invoices/${id}`);
+}
+
+export interface ObjectSearch {
+  /** Matches number, address, zip, city, apartment identity/number or apartment type. */
+  text?: string;
+  /** Comma-separated, e.g. "Bostadsrätt,Parkering". */
+  objectTypes?: string;
+  /** Comma-separated apartment type names, e.g. "3 RoK brf". */
+  apartmentTypes?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** Rental objects (apartments, parking, ...) with their current contacts. */
+export function searchObjects(client: PhmClient, condominiumId: number, s: ObjectSearch = {}): Promise<Paged<RentalObject>> {
+  return client.get(`${base(condominiumId)}/v2/objects`, [
+    ["showContacts", "True"],
+    ...paging(s.limit ?? 20, s.offset),
+    ...order("id asc"),
+    ...searchFilter(
+      [
+        "externalId",
+        "address.address1",
+        "address.zip",
+        "address.city",
+        "apartmentIdentityNumber",
+        "apartmentTypeName",
+        "apartmentNo",
+        "governmentApartmentNo",
+      ],
+      s.text,
+    ),
+    ...facetFilter("apartmentTypeName", s.apartmentTypes),
+    ...facetFilter("objectTypeName", s.objectTypes),
+  ]);
+}
+
+export function getObject(client: PhmClient, condominiumId: number, id: number): Promise<RentalObject> {
+  return client.get(`${base(condominiumId)}/v2/objects/${id}`);
+}
+
+/** Every contract holder of an object, current and past, newest contract first. */
+export function getObjectHolders(
+  client: PhmClient,
+  condominiumId: number,
+  objectId: number,
+  limit = 20,
+): Promise<Paged<ContractHolderSummary>> {
+  return client.get(`${base(condominiumId)}/v2/contract-holders`, [
+    ...eqFilter("rentalObject.id", objectId),
+    ...paging(limit),
+    ...order("contractFromDate desc"),
+  ]);
+}
+
+export function getObjectMortgages(client: PhmClient, condominiumId: number, objectId: number): Promise<Paged<Mortgage>> {
+  return client.get(`${base(condominiumId)}/v2/objects/${objectId}/mortgages`, [...paging(100), ...order("mortgageNo desc")]);
 }

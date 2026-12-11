@@ -182,7 +182,7 @@ describe("table rows", () => {
   });
 
   it("sums only current rent components", () => {
-    const { rows, total } = rentRows(detail, "2026-12-11");
+    const { rows, total } = rentRows(detail.rentalContract.rentalObject.rentalObjectRents, "2026-12-11");
     expect(total).toBe(5000);
     expect(rows[1]![4]).toBe("2021-01-01 (ended)");
   });

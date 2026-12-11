@@ -7,6 +7,7 @@ import { statusCommand } from "./commands/status.js";
 import { apiCommand } from "./commands/api.js";
 import { addressesCommand } from "./commands/addresses.js";
 import { invoiceCommand, invoicesCommand } from "./commands/invoices.js";
+import { objectCommand, objectsCommand } from "./commands/objects.js";
 import { residentCommand, residentsCommand } from "./commands/residents.js";
 import { PhmApiError } from "./api/client.js";
 import { PhmAuthError } from "./auth/errors.js";
@@ -19,6 +20,8 @@ const program = new Command("phm-cli")
   .addCommand(statusCommand())
   .addCommand(apiCommand())
   .addCommand(addressesCommand())
+  .addCommand(objectsCommand())
+  .addCommand(objectCommand())
   .addCommand(residentsCommand())
   .addCommand(residentCommand())
   .addCommand(invoicesCommand())

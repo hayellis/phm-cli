@@ -70,12 +70,16 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 | `addresses` | Every property-maintenance address with its service-object IDs. These are not apartment IDs; see [docs/data-model.md](docs/data-model.md) |
 | `residents [search]` | Contract holders matching name, phone, email or apartment number. Options: `--relation`, `--status` (default `VALID`), `--all-statuses`, `--apartment-type`, `--object-type` (comma-separated lists), `--from-date`/`--to-date` (contract start, `yyyy-mm-dd`), `--limit` (20, max 100), `--offset` |
 | `resident <id>` | One contract holder: contact, contract, apartment and rent breakdown with the current monthly total |
+| `objects [search]` | Rental objects (apartments, parking, other spaces) with their current holders. The search matches object number, address, zip, city, apartment number or apartment type. Options: `--type` (e.g. `Bostadsrätt,Parkering`), `--apartment-type`, `--limit` (20, max 100), `--offset` |
+| `object <id>` | One object: details, yearly rent, monthly fee breakdown, contract holders over time and mortgages |
 | `invoices [search]` | Invoices, newest due date first. The search matches name, personal identity number, customer number, invoice number, OCR or contract number, like the board UI's search. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |
 | `invoice <id>` | One invoice with its rows |
 
 The ID column in each list is what the matching single-record command takes:
 
 ```bash
+phm-cli objects --type Parkering
+phm-cli object <object-id>
 phm-cli residents Andersson
 phm-cli resident <resident-id>
 phm-cli invoices --resident <resident-id>

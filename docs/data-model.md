@@ -46,7 +46,7 @@ erDiagram
 ### Rental object (`v2/objects`, `v2/objects/{id}`)
 An apartment, parking space or other space, i.e. the thing a contract is for. Condominium 1234 has 200: 96 Bostadsrätt, 36 Hyresrätter, 68 Parkering.
 
-- **Fields:** `id`, `externalId`, `erpId`, `objectTypeName`/`Code`, `apartmentTypeName`/`Code` (e.g. "3 RoK brf"), `apartmentNo`, `governmentApartmentNo`, `apartmentIdentityNumber`, `address{address1,zip,city}`, `size`, `share`, `shareCostCapital`, `shareCostExCapital`, `rentYear`, `transferFee`, `balanceFund`, `extraFee`, `distrained`, `availableFrom`.
+- **Fields:** `id`, `externalId`, `erpId`, `objectTypeName`/`Code`, `apartmentTypeName`/`Code` (e.g. "3 RoK brf"), `apartmentNo`, `governmentApartmentNo`, `apartmentIdentityNumber`, `address{address1,zip,city}`, `size` (0 for parking), `share`, `shareCostCapital`, `shareCostExCapital`, `rentYear` (the **yearly** rent, i.e. 12 × the monthly total, not a year), `transferFee`, `balanceFund`, `extraFee`, `distrained`, `availableFrom`.
 - **Detail only:** `rentalBuilding` (building: `id`, `erpId`, `address`, block/estate/area codes) and `rentalObjectRents[]` (rent components).
 - **Sub-resources the UI uses:**
   - `v2/objects/{id}/invoices`

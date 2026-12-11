@@ -57,7 +57,8 @@ export interface RentalObjectCore {
   objectTypeName?: ObjectTypeName;
   /** Square metres, decimal string ("73.0000"). */
   size?: string;
-  rentYear?: string;
+  /** Yearly rent/fee (12 × the monthly total), decimal string; not a year. */
+  rentYear?: Money;
 }
 
 /** All scalar object fields (detail endpoints and the copies embedded in invoices). */
@@ -85,6 +86,8 @@ export interface RentalObjectAttributes extends RentalObjectCore, Timestamps {
 export interface RentalObject extends RentalObjectAttributes {
   condominium?: CondominiumRef;
   address?: FlatAddress;
+  /** List only, with `showContacts=True`: the object's contacts (current holders). */
+  contacts?: { id: number; name: string }[];
   /** Detail only. */
   rentalBuilding?: RentalBuilding;
   /** Detail only. The monthly fee lines belong to the object, not the contract. */

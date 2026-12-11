@@ -1,7 +1,7 @@
 import type { Command } from "commander";
 import { styleText } from "node:util";
 import { getContractHolder, searchContractHolders } from "../api/condominium.js";
-import type { ContractHolderDetail, ContractHolderSummary } from "../api/models.js";
+import type { ContractHolderDetail, ContractHolderSummary, RentComponent } from "../api/models.js";
 import { renderTable } from "../output.js";
 import {
   type DataFlags,
@@ -107,9 +107,11 @@ export function residentDetails(d: ContractHolderDetail): string {
 }
 
 /** Rent components and the current monthly total (components whose end date has passed are listed but not summed). */
-export function rentRows(d: ContractHolderDetail, today = new Date().toISOString().slice(0, 10)): { rows: string[][]; total: number } {
-  const rents = d.rentalContract?.rentalObject?.rentalObjectRents ?? [];
-  const active = (r: (typeof rents)[number]) => !r.toDate || r.toDate >= today;
+export function rentRows(
+  rents: RentComponent[] = [],
+  today = new Date().toISOString().slice(0, 10),
+): { rows: string[][]; total: number } {
+  const active = (r: RentComponent) => !r.toDate || r.toDate >= today;
   return {
     rows: rents.map((r) => [r.text, r.type, formatAmount(r.amount), dash(r.fromDate), active(r) ? dash(r.toDate) : `${r.toDate} (ended)`]),
     total: rents.filter(active).reduce((sum, r) => sum + (Number(r.amount) || 0), 0),
@@ -125,7 +127,7 @@ export function residentCommand(): Command {
       const detail = await getContractHolder(client, condominiumId, id);
       if (flags.json) return printJson(detail);
       console.log(residentDetails(detail));
-      const { rows, total } = rentRows(detail);
+      const { rows, total } = rentRows(detail.rentalContract?.rentalObject?.rentalObjectRents);
       if (rows.length > 0) {
         console.log();
         console.log(renderTable(["Rent component", "Type", "Amount", "From", "To"], rows));
