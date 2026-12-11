@@ -37,6 +37,10 @@ run = "tsc -p tsconfig.test.json"
 description = "Run the test suite"
 run = "vitest run"
 
+[tasks.explore]
+description = "Serve a local webpage for exploring the data model with live, read-only data (e.g. mise run explore -- --port 8080)"
+run = "tsx scripts/explore.ts"
+
 [tasks.login]
 description = "Log in to PHM Digital with credentials from 1Password"
 secrets = ["PHM_EMAIL", "PHM_PASSWORD"]

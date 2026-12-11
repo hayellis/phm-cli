@@ -115,6 +115,21 @@ For co-owned apartments, an invoice is addressed to one owner's contact. So `--c
 | `PHM_VERBOSE=1` | Log each HTTP request (method, path, status, ms) to stderr; `PHM_LOGIN_VERBOSE=1` also works |
 | `PHM_BASE_URL` | Override the API host (default `https://phmdigital.se`) |
 
+## Exploring the data model
+
+```bash
+mise run explore                          # http://127.0.0.1:4173
+mise run explore -- --port 8080 --condo 1234
+```
+
+This starts a local web page for browsing [docs/data-model.md](docs/data-model.md): the diagram, plus one page per entity. Most entities also have a **live data** panel that sends read-only GET requests through your cached login. In the results, ID fields link to the record they point to, following the data model's links. For example, `rentalObject.id` opens the object, `contractHolderId` opens the holder, and a contract ID lists its invoices.
+
+Safety:
+- The server listens on 127.0.0.1 only and refuses other `Host` headers.
+- It forwards only GET requests under `/api/condominium/{id}/`.
+- Before anything reaches the page, it blanks personal identity numbers (`ssn`, `organizationNo`, `brokerSsn`, `reporterSsn`) and door codes (`appartmentDoorCode`, `appartmentMasterKey`).
+- The page loads `marked` and `mermaid` from cdn.jsdelivr.net.
+
 ## Credentials from 1Password
 
 `mise run login` logs in with credentials read from 1Password, so they never sit in your shell or a file. mise's secrets support (`[secrets.fnox]` in `mise.toml`, experimental) asks [fnox](https://fnox.jdx.dev) for the values, and `fnox.toml` maps them to the 1Password item:

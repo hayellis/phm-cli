@@ -22,6 +22,8 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `src/api/condominium.ts`, `src/api/models.ts` | Typed endpoint functions over `PhmClient`; response types for every entity in `docs/data-model.md` (unconfirmed links noted in comments) |
 | `src/context.ts` | `createContext()` wires options → store → http → refresher → client; `resolveCondominiumId` (flag, env, login choice, 1234) |
 | `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`, `addresses`, `objects`/`object`, `residents`/`resident`, `members`/`member`, `contacts`/`contact`, `share-transactions`/`share-transaction`, `owner-transfers`/`owner-transfer`, `service-orders`/`service-order`, `invoices`/`invoice`); data commands use `dataCommand()`/`dataContext()` from `shared.ts` |
+| `src/redact.ts`, `src/api/paths.ts` | `redactSensitive` (blanks identity numbers and door codes at any depth) and `isAllowedApiPath` (condominium-relative GET paths only) |
+| `scripts/explore.ts`, `scripts/explore.html` | `mise run explore`: local data-model explorer (doc + diagram + live read-only API panel through the redacting proxy) |
 | `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
 
@@ -35,6 +37,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 - Human output must never include `ssn` (personnummer), a member's `organizationNo` (also a personnummer) or a service order's `appartmentDoorCode`/`appartmentMasterKey`/`reporterSsn`; tests assert this.
 - API quirks: list endpoints reject `limit` > 100 (`-1` = all works for some, e.g. object-addresses, which otherwise pages at 20). Contract-holder lists use `rentalContact`, details use `contact`. Invoices carry the contact they were addressed to, so for co-owners filter by `rentalContractId`, not `contact.id`.
 - `HttpClient` refuses requests to any origin other than the base URL, so tokens can't leak to another host.
+- Anything that shows raw API data outside the terminal (e.g. the explorer) must pass it through `redactSensitive`; add new sensitive fields to `SENSITIVE_KEYS`.
 - Never commit credentials, tokens or `.har` captures.
 
 ## Non-obvious

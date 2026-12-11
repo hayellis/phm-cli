@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHM Data Model</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.4/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #fafaf9; --panel: #ffffff; --text: #1c1917; --muted: #78716c; --border: #e7e5e4;
+    --accent: #2563eb; --accent-soft: #eff6ff; --code-bg: #f5f5f4; --warn: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0a09; --panel: #1c1917; --text: #e7e5e4; --muted: #a8a29e; --border: #292524;
+      --accent: #60a5fa; --accent-soft: #172554; --code-bg: #292524; --warn: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 52px); }
+  nav { border-right: 1px solid var(--border); padding: 12px 8px; overflow-y: auto; }
+  nav button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text);
+    padding: 7px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
+  nav button:hover { background: var(--accent-soft); }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  nav .group { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin: 14px 10px 4px; }
+  main { padding: 20px 28px; overflow-x: auto; max-width: 1100px; }
+  .doc h2, .doc h3 { margin-top: 1.2em; }
+  .doc code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .doc table { border-collapse: collapse; } .doc td, .doc th { border: 1px solid var(--border); padding: 4px 8px; }
+  .mermaid { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; }
+  .live { margin-top: 24px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .live h3 { margin: 0 0 8px; font-size: 15px; }
+  .live form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .live .prefix { color: var(--muted); font: 13px ui-monospace, monospace; align-self: center; }
+  .live input { flex: 1; min-width: 220px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); font: 13px ui-monospace, monospace; }
+  .live button { padding: 7px 14px; border: 0; border-radius: 6px; background: var(--accent); color: white; cursor: pointer; font: inherit; }
+  .live .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .status { margin: 10px 0 6px; font-size: 13px; color: var(--muted); }
+  .status.error { color: var(--warn); }
+  pre.json { margin: 0; background: var(--code-bg); border-radius: 6px; padding: 10px 12px; overflow: auto; max-height: 60vh; font: 12.5px/1.5 ui-monospace, monospace; }
+  .k { color: var(--accent); } .s { color: #16a34a; } .n { color: #c2410c; } .b, .z { color: var(--muted); }
+  .redacted { color: var(--warn); font-style: italic; }
+  a.ref { color: inherit; text-decoration: underline dotted; cursor: pointer; }
+  a.ref:hover { color: var(--accent); }
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { border-right: 0; border-bottom: 1px solid var(--border); max-height: 40vh; }
+    main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<header><h1>PHM data model</h1><span class="meta" id="meta">loading…</span></header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main>
+    <div class="doc" id="doc"></div>
+    <section class="live" id="live" hidden>
+      <h3>Live data</h3>
+      <form id="form">
+        <span class="prefix" id="prefix">/api/condominium/…/</span>
+        <input id="path" spellcheck="false" autocomplete="off" aria-label="API path">
+        <button>Fetch</button>
+      </form>
+      <p class="hint">Read-only GET through your cached login. Underlined IDs open the record they point to. Personal identity numbers and door codes are redacted.</p>
+      <div class="status" id="status"></div>
+      <pre class="json" id="out"></pre>
+    </section>
+  </main>
+</div>
+<script>
+// Starting request for each entity, keyed by the start of its heading in docs/data-model.md.
+const SAMPLES = {
+  "Rental object": "v2/objects?limit=5&showContacts=True",
+  "Rent component": "v2/objects?limit=5",
+  "Rental contract": "v2/contract-holders?limit=5",
+  "Contract holder": "v2/contract-holders?limit=5",
+  "Contact": "v2/contacts?limit=5",
+  "Invoice": "v2/invoices?limit=5",
+  "Member object": "residents?limit=5",
+  "Member": "residents?limit=5",
+  "Service object": "so/object-addresses?limit=-1",
+  "Service order": "so/service-orders?limit=5",
+  "Share transaction": "v2/share-transactions?limit=5",
+  "Owner transfer": "owner-transfers?limit=5",
+  "Mortgage": "v2/objects?limit=5",
+};
+const HINTS = {
+  "Rent component": "Open an object ID to see its rentalObjectRents.",
+  "Rental contract": "Contracts are embedded in contract holders; open a holder ID for the full contract.",
+  "Member object": "See rentalObjects inside each member.",
+  "Mortgage": "Open an object, then fetch v2/objects/{id}/mortgages.",
+};
+// Where an ID field leads, by "parent.key" or "key" (the data model's confirmed links).
+const LINKS = {
+  "rentalObject.id": "v2/objects/{id}", "rentalObjectId": "v2/objects/{id}",
+  "rentalContact.id": "v2/contacts/{id}", "contact.id": "v2/contacts/{id}", "rentalContactId": "v2/contacts/{id}",
+  "contacts.id": "v2/contacts/{id}",
+  "contractHolderId": "v2/contract-holders/{id}", "rentalContractContactId": "v2/contract-holders/{id}",
+  "rentalContract.id": "v2/invoices?limit=10&filter=rentalContractId eq {id}",
+  "rentalContractId": "v2/invoices?limit=10&filter=rentalContractId eq {id}",
+  "serviceOrderId": "so/service-orders/{id}", "ownerTransferId": "owner-transfers/{id}",
+  "orgUserId": "members/{id}", "caseId": "cases/{id}",
+};
+
+const $ = (id) => document.getElementById(id);
+let sections = [], current = null, listBase = null;
+
+mermaid.initialize({ startOnLoad: false, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default" });
+
+function splitSections(md) {
+  // "## X" and "### X" blocks; the H3s under "## Entities" become entities.
+  const out = []; let group = null;
+  for (const block of md.split(/^(?=#{2,3} )/m)) {
+    const m = block.match(/^(#{2,3}) (.+)$/m);
+    if (!m) { out.push({ title: "Overview", level: 1, group: null, md: block }); continue; }
+    if (m[1] === "##") group = m[2];
+    out.push({ title: m[2].replace(/\s*\(.*$/, ""), level: m[1].length, group, md: block });
+  }
+  return out;
+}
+
+function renderNav() {
+  const nav = $("nav"); nav.textContent = "";
+  let lastGroup;
+  sections.forEach((s, i) => {
+    if (s.level === 3 && s.group !== lastGroup) {
+      const g = document.createElement("div"); g.className = "group"; g.textContent = s.group; nav.append(g);
+      lastGroup = s.group;
+    }
+    if (s.level === 2 && s.title === "Entities") return;
+    const b = document.createElement("button");
+    b.textContent = s.title; b.onclick = () => show(i);
+    if (i === current) b.className = "active";
+    nav.append(b);
+  });
+}
+
+async function show(i) {
+  current = i; renderNav();
+  const s = sections[i];
+  const md = s.title === "Overview" ? sections.filter((x) => x.level !== 3 || x.title === "Overview").map((x) => x.md).join("\n") : s.md;
+  const doc = $("doc");
+  doc.innerHTML = marked.parse(md); // our own markdown, not API data
+  for (const code of doc.querySelectorAll("code.language-mermaid")) {
+    const div = document.createElement("div"); div.className = "mermaid"; div.textContent = code.textContent;
+    code.parentElement.replaceWith(div);
+  }
+  await mermaid.run({ nodes: doc.querySelectorAll(".mermaid") });
+  const key = Object.keys(SAMPLES).find((k) => s.title.startsWith(k));
+  $("live").hidden = !key;
+  if (key) {
+    $("path").value = SAMPLES[key];
+    $("status").textContent = HINTS[key] ?? ""; $("status").className = "status"; $("out").textContent = "";
+  }
+  history.replaceState(null, "", "#" + encodeURIComponent(s.title));
+}
+
+// JSON as DOM nodes (textContent only, so API data can't inject markup), with ID links.
+function renderJson(value, parentKey, key, indent) {
+  const frag = document.createDocumentFragment();
+  const span = (cls, text) => { const e = document.createElement("span"); e.className = cls; e.textContent = text; return e; };
+  const pad = "  ".repeat(indent);
+  if (Array.isArray(value)) {
+    if (!value.length) { frag.append("[]"); return frag; }
+    frag.append("[\n");
+    // Items keep the array's key as their context, so results[].id and contacts[].id differ.
+    value.forEach((v, i) => { frag.append(pad + "  ", renderJson(v, parentKey, key, indent + 1), i < value.length - 1 ? ",\n" : "\n"); });
+    frag.append(pad + "]");
+  } else if (value && typeof value === "object") {
+    const entries = Object.entries(value);
+    if (!entries.length) { frag.append("{}"); return frag; }
+    frag.append("{\n");
+    entries.forEach(([k, v], i) => {
+      frag.append(pad + "  ", span("k", JSON.stringify(k)), ": ", renderJson(v, key, k, indent + 1), i < entries.length - 1 ? ",\n" : "\n");
+    });
+    frag.append(pad + "}");
+  } else if (typeof value === "number") {
+    const target = idTarget(parentKey, key, value);
+    if (target) {
+      const link = document.createElement("a");
+      link.className = "n ref"; link.textContent = String(value); link.title = target;
+      link.onclick = () => fetchPath(target);
+      frag.append(link);
+    } else frag.append(span("n", String(value)));
+  } else if (typeof value === "string") {
+    frag.append(span(value === "‹redacted›" ? "redacted" : "s", JSON.stringify(value)));
+  } else frag.append(span(value === null ? "z" : "b", String(value)));
+  return frag;
+}
+
+function idTarget(parentKey, key, id) {
+  if (!key) return null;
+  const t = LINKS[`${parentKey}.${key}`] ?? LINKS[key];
+  if (t) return t.replace("{id}", id);
+  // A record's own "id" inside a list: open its detail endpoint.
+  if (key === "id" && parentKey === "results" && listBase) return `${listBase}/${id}`;
+  return null;
+}
+
+async function fetchPath(p) {
+  $("path").value = p;
+  const base = p.split("?")[0];
+  $("status").className = "status"; $("status").textContent = "Loading…"; $("out").textContent = "";
+  try {
+    const res = await fetch("/api?path=" + encodeURIComponent(p));
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error ?? `HTTP ${res.status}`);
+    const body = data.body;
+    // Lists ({total, results}) link each result's own id to base/{id}.
+    listBase = body && Array.isArray(body.results) && !/\/\d+$/.test(base) ? base : null;
+    $("status").textContent = `HTTP ${data.status}` + (body && typeof body.total === "number" ? ` · total ${body.total}` : "");
+    if (data.status >= 400) $("status").className = "status error";
+    $("out").append(typeof body === "string" ? body : renderJson(body, null, null, 0));
+  } catch (err) {
+    $("status").className = "status error"; $("status").textContent = err.message;
+  }
+}
+
+$("form").onsubmit = (e) => { e.preventDefault(); fetchPath($("path").value.trim().replace(/^\/+/, "")); };
+
+(async () => {
+  const [info, md] = await Promise.all([fetch("/info").then((r) => r.json()), fetch("/model.md").then((r) => r.text())]);
+  $("meta").textContent = `condominium ${info.condominiumId} · from docs/data-model.md`;
+  $("prefix").textContent = `/api/condominium/${info.condominiumId}/`;
+  sections = splitSections(md);
+  const wanted = decodeURIComponent(location.hash.slice(1));
+  const start = sections.findIndex((s) => s.title === wanted);
+  show(start >= 0 ? start : 0);
+})();
+</script>
+</body>
+</html>
