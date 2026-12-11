@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { styleText } from "node:util";
 import { createContext, resolveCondominiumId } from "../context.js";
 import type { HttpMethod } from "../http.js";
-import { parseCondoId } from "./login.js";
+import { parsePositiveInt } from "./shared.js";
 
 const METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"];
 
@@ -72,7 +72,7 @@ export function apiCommand(): Command {
       [],
     )
     .option("--input <file>", "read the JSON request body from a file ('-' for stdin)")
-    .option("-c, --condo <id>", "condominium ID for {condo} (default: $PHM_CONDOMINIUM_ID, then the one chosen at login)", parseCondoId)
+    .option("-c, --condo <id>", "condominium ID for {condo} (default: $PHM_CONDOMINIUM_ID, then the one chosen at login)", parsePositiveInt)
     .option("-i, --include", "print the HTTP status line and response headers")
     .option("--raw", "print the response body as received, without pretty-printing JSON")
     .addHelpText(

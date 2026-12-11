@@ -61,6 +61,29 @@ phm-cli api 'condominium/{condo}/board'
 phm-cli api 'condominium/{condo}/events' -q 'filter=type eq NEWS' -q 'order=publishStartDate desc' -q limit=5
 ```
 
+### Data commands
+
+All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the raw API response, which includes more fields than the tables, such as personal identity numbers. The tables never show identity numbers.
+
+| Command | Shows |
+|---|---|
+| `addresses` | Every property address with its object IDs |
+| `residents [search]` | Contract holders matching name, phone, email or apartment number. Options: `--relation`, `--status` (default `VALID`), `--all-statuses`, `--apartment-type`, `--object-type` (comma-separated lists), `--from-date`/`--to-date` (contract start, `yyyy-mm-dd`), `--limit` (20, max 100), `--offset` |
+| `resident <id>` | One contract holder: contact, contract, apartment and rent breakdown with the current monthly total |
+| `invoices` | Invoices, newest due date first. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |
+| `invoice <id>` | One invoice with its rows |
+
+The ID column in each list is what the matching single-record command takes:
+
+```bash
+phm-cli residents Andersson
+phm-cli resident <resident-id>
+phm-cli invoices --resident <resident-id>
+phm-cli invoice <invoice-id>
+```
+
+For co-owned apartments, an invoice is addressed to one owner's contact. So `--contact` with another owner's contact ID finds nothing, while `--resident` (contract-based) finds them all.
+
 ## Environment variables
 
 | Variable | Purpose |

@@ -9,10 +9,22 @@ export class PhmApiError extends Error {
     readonly status: number,
     readonly body: string,
   ) {
-    const detail = body.trim().slice(0, 300);
+    const detail = errorDetail(body);
     super(`${method} ${path} failed with HTTP ${status}${detail ? ` (${detail})` : ""}`);
     this.name = "PhmApiError";
   }
+}
+
+/** PHM errors are JSON like {"message": "..."} or {"errors": {...}}; show them decoded. */
+function errorDetail(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { message?: unknown; errors?: unknown };
+    if (typeof parsed.message === "string") return parsed.message;
+    if (parsed.errors) return JSON.stringify(parsed.errors).slice(0, 300);
+  } catch {
+    // not JSON
+  }
+  return body.trim().slice(0, 300);
 }
 
 export type QueryValue = string | number | boolean;

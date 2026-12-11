@@ -1,5 +1,6 @@
 import { input, password as passwordPrompt } from "@inquirer/prompts";
-import { Command, InvalidArgumentError } from "commander";
+import { Command } from "commander";
+import { parsePositiveInt } from "./shared.js";
 import { styleText } from "node:util";
 import { createContext } from "../context.js";
 import { formatUtc } from "../output.js";
@@ -16,12 +17,6 @@ interface LoginFlags {
   condo?: number;
 }
 
-export function parseCondoId(value: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) throw new InvalidArgumentError("Must be a positive integer.");
-  return id;
-}
-
 export function loginCommand(): Command {
   return new Command("login")
     .description("Log in with email/password (and SMS one-time code), or exchange a verification code or URL.")
@@ -30,7 +25,7 @@ export function loginCommand(): Command {
     .option("-p, --password <password>", "account password (default: $PHM_PASSWORD, otherwise prompted)")
     .option("--otp <code>", "SMS one-time code, if already known (otherwise prompted when required)")
     .option("--no-remember-device", "do not remember this device; the next login will require a one-time code again")
-    .option("-c, --condo <id>", "condominium ID to select", parseCondoId)
+    .option("-c, --condo <id>", "condominium ID to select", parsePositiveInt)
     .action(async (flags: LoginFlags) => {
       const { options, store, http } = createContext();
       const service = new LoginService(http, store, options);

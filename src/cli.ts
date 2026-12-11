@@ -5,6 +5,9 @@ import { PhmLoginError } from "./auth/loginService.js";
 import { loginCommand } from "./commands/login.js";
 import { statusCommand } from "./commands/status.js";
 import { apiCommand } from "./commands/api.js";
+import { addressesCommand } from "./commands/addresses.js";
+import { invoiceCommand, invoicesCommand } from "./commands/invoices.js";
+import { residentCommand, residentsCommand } from "./commands/residents.js";
 import { PhmApiError } from "./api/client.js";
 import { PhmAuthError } from "./auth/errors.js";
 
@@ -14,7 +17,12 @@ const program = new Command("phm-cli")
   .showHelpAfterError()
   .addCommand(loginCommand())
   .addCommand(statusCommand())
-  .addCommand(apiCommand());
+  .addCommand(apiCommand())
+  .addCommand(addressesCommand())
+  .addCommand(residentsCommand())
+  .addCommand(residentCommand())
+  .addCommand(invoicesCommand())
+  .addCommand(invoiceCommand());
 
 try {
   await program.parseAsync();

@@ -18,8 +18,10 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `src/http.ts` | `HttpClient` fetch wrapper (base URL, `Accept-Language: se`, manual cookie jar, timeouts, verbose log) + IPv4-first DNS |
 | `src/auth/` | `LoginService` (OTP session flow → `/api/token`), `TokenStore` (tokens.json + trusted-device, env seed tokens), `TokenRefresher` (refresh 60s before expiry via `/api/token/refresh`, one shared in-flight refresh), models |
 | `src/api/client.ts` | `PhmClient`: authenticated requests; on 401 forces one refresh and retries once. `json`/`get` throw `PhmApiError` on non-2xx; `withQuery` builds repeated query params |
+| `src/api/query.ts` | PHM query builders (port of C# PhmQuery): `searchFilter` (ilike, escaped), `facetFilter` (CSV → or-filter, rejects ` or `), `dateFilter` (strict yyyy-mm-dd), `eqFilter`, `paging`, `order` |
+| `src/api/condominium.ts`, `src/api/models.ts` | Typed endpoint functions over `PhmClient` and loose response types |
 | `src/context.ts` | `createContext()` wires options → store → http → refresher → client; `resolveCondominiumId` (flag, env, login choice, 1234) |
-| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`) |
+| `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`, `addresses`, `residents`/`resident`, `invoices`/`invoice`); data commands use `dataCommand()`/`dataContext()` from `shared.ts` |
 | `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
 
@@ -28,7 +30,9 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 - Inject `fetch` (via `HttpClient`) and the config dir so code is testable; **never hit the real API from tests**.
 - Token storage is shared with the C# tool: `~/.config/phm-digital/tokens.json` (`{accessToken, refreshToken, condominiumId, updatedAt}`) and `trusted-device`, both chmod 600. Keep the format compatible.
 - Tokens may be opaque, not JWTs — `parseJwtMetadata` returns null for those.
-- New data commands should go through `createContext().client` and accept `-c/--condo` via `resolveCondominiumId`.
+- New data commands: build with `dataCommand(name)` (adds `-c/--condo`, `--json`), get the client and condominium with `dataContext(flags)`, put the endpoint in `src/api/condominium.ts`, and keep row/detail formatting in exported pure functions so it can be tested. `--json` prints the raw response.
+- Human output must never include `ssn` (personnummer); tests assert this.
+- API quirks: list endpoints reject `limit` > 100 (`-1` = all works for some, e.g. object-addresses, which otherwise pages at 20). Contract-holder lists use `rentalContact`, details use `contact`. Invoices carry the contact they were addressed to, so for co-owners filter by `rentalContractId`, not `contact.id`.
 - `HttpClient` refuses requests to any origin other than the base URL, so tokens can't leak to another host.
 - Never commit credentials, tokens or `.har` captures.
 
