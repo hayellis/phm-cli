@@ -10,13 +10,13 @@ export function addressRows(addresses: ObjectAddress[]): string[][] {
 
 export function addressesCommand(): Command {
   return dataCommand("addresses")
-    .description("List the condominium's property addresses and their object IDs.")
+    .description("List property-maintenance addresses and their service-object IDs (not apartment IDs).")
     .action(async (flags: DataFlags) => {
       const { client, condominiumId } = await dataContext(flags);
       const result = await getObjectAddresses(client, condominiumId);
       if (flags.json) return printJson(result);
       if (result.results.length === 0) return console.log("No addresses found.");
-      console.log(renderTable(["Address", "City", "Object IDs"], addressRows(result.results)));
+      console.log(renderTable(["Address", "City", "Service object IDs"], addressRows(result.results)));
       console.log(`${result.results.length} addresses`);
     });
 }

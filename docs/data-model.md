@@ -1,0 +1,152 @@
+# PHM Digital data model
+
+How PHM Digital's board API models apartments, contracts, people, invoices and addresses, and how the records link. Recovered on 2026-12-11 from three sources:
+
+- **UI recording.** A REA passive recording of the board app (`https://phmdigital.se/board`) while a board member clicked through residents, objects, invoices and owner transfers. It captured 109 requests: URLs, query parameters and response *structure* (field names and types, no values).
+- **Static code search.** A text search of the board app's JavaScript (179 files) for endpoint paths. REA's own parser couldn't read these files.
+- **Cross-checks.** Read-only `phm-cli api` calls against condominium 1234, joining IDs across endpoints. The counts below come from these.
+
+Confidence labels: **confirmed** means the IDs were joined in real data; **observed** means the UI makes the call or the field exists, but it wasn't joined; **unknown** means not established.
+
+All endpoints are under `/api/condominium/{condominiumId}/`.
+
+## Diagram
+
+```mermaid
+erDiagram
+    CONDOMINIUM ||--o{ RENTAL_OBJECT : has
+    CONDOMINIUM ||--o{ CONTACT : has
+    CONDOMINIUM ||--o{ MEMBER : "member register"
+    CONDOMINIUM ||--o{ SO_OBJECT : "property-maintenance objects"
+    RENTAL_BUILDING ||--o{ RENTAL_OBJECT : contains
+    RENTAL_OBJECT ||--o{ RENT_COMPONENT : "monthly fee rows"
+    RENTAL_OBJECT ||--o{ RENTAL_CONTRACT : "over time (one VALID)"
+    RENTAL_CONTRACT ||--|{ CONTRACT_HOLDER : "1-3 holders"
+    CONTACT ||--o{ CONTRACT_HOLDER : "holds 1-3 contracts"
+    RENTAL_CONTRACT ||--o{ INVOICE : billed
+    CONTACT ||--o{ INVOICE : "addressed to"
+    INVOICE ||--o{ INVOICE_ROW : rows
+    MEMBER |o--o| CONTACT : rentalContactId
+    MEMBER ||--o{ MEMBER_OBJECT : rentalObjects
+    MEMBER_OBJECT }o--|| RENTAL_OBJECT : rentalObjectId
+    MEMBER_OBJECT }o--|| CONTRACT_HOLDER : rentalContractContactId
+    RENTAL_OBJECT ||--o{ OWNER_TRANSFER : "sold via"
+    OWNER_TRANSFER ||--o{ BUYER : buyers
+    RENTAL_OBJECT ||--o{ MORTGAGE : pledged
+    SO_ADDRESS ||--|{ SO_OBJECT : groups
+```
+
+`RENTAL_BUILDING`, `RENTAL_CONTRACT`, `RENT_COMPONENT`, `INVOICE_ROW` and `MEMBER_OBJECT` have no endpoint of their own. They only appear embedded in other responses.
+
+## Entities
+
+### Rental object (`v2/objects`, `v2/objects/{id}`)
+An apartment, parking space or other space, i.e. the thing a contract is for. Condominium 1234 has 200: 96 Bostadsrätt, 36 Hyresrätter, 68 Parkering.
+
+- **Fields:** `id`, `externalId`, `erpId`, `objectTypeName`/`Code`, `apartmentTypeName`/`Code` (e.g. "3 RoK brf"), `apartmentNo`, `governmentApartmentNo`, `apartmentIdentityNumber`, `address{address1,zip,city}`, `size`, `share`, `shareCostCapital`, `shareCostExCapital`, `rentYear`, `transferFee`, `balanceFund`, `extraFee`, `distrained`, `availableFrom`.
+- **Detail only:** `rentalBuilding` (building: `id`, `erpId`, `address`, block/estate/area codes) and `rentalObjectRents[]` (rent components).
+- **Sub-resources the UI uses:**
+  - `v2/objects/{id}/invoices`
+  - `v2/objects/{id}/mortgages` (ordered by `mortgageNo`)
+  - `v2/contract-holders?filter=rentalObject.id eq {id}`
+- **Lookup lists:** `v2/object-types`, `v2/apartment-types`.
+
+### Rent component (embedded `rentalObjectRents[]`)
+One line of the monthly fee, e.g. "Årsavgift bostad" (`BASE`) or "Bredband" (`ADDON`). Fields: `type`, `text`, `amount`, `fromDate`, `toDate`. It belongs to the **object**, not the contract.
+
+### Rental contract (embedded `rentalContract`)
+The agreement for one object. Fields: `id`, `externalId`, `contractType` (e.g. `TRANSFER_AGREEMENT`), `debitPeriod` (e.g. Månad), `status`, `fromDate`/`toDate`, `noticeDate`, `noticeBy`, `lastDebitDate`. Contracts have no endpoint of their own.
+
+- **Confirmed:** every VALID contract belongs to exactly one object, and no object has more than one VALID contract (261 VALID holders, 0 contracts spanning two objects).
+- **Observed:** ended contracts are kept. Counting all statuses gives 328 holders, against 261 VALID; `TERMINATED` is one of the statuses.
+
+### Contract holder (`v2/contract-holders`, `v2/contract-holders/{id}`)
+**The join between a contract and a contact**, with the holder's role. This is what the UI and `phm-cli residents` list.
+
+- **Fields:** `id`, `contractRelation` (`Kontraktsinnehavare` = holder, `Andrahandshyresgäst` = subtenant), `contractStatus` (`VALID`, `TERMINATED`, …), `contractFromDate`/`contractToDate`, `ownedShare`, `customerNumber`, `erpId`.
+- **Detail only:** `depositAmount`, `dueBalance`, `prepaidRentAmount`.
+- **Field names differ:** the list embeds `rentalContact`, `rentalContract` and `rentalObject`. The detail embeds `contact` and `rentalContract.rentalObject` instead.
+- **Confirmed:**
+  - Holders per VALID contract: 1 holder for 127 contracts, 2 for 64, 3 for 2. Co-ownership is two or three holders on one contract, each with an `ownedShare`.
+  - Contracts per contact: 1 for 126 contacts, 2 for 54, 3 for 9. That's typically an apartment plus parking spaces.
+- **Observed:** comments are attached by `comments?filter=contractHolderId eq {id}`.
+
+### Contact (`v2/contacts/{id}`)
+A person or company in the ledger, i.e. the holder's identity. Fields: `id`, `externalId`, `erpId`, `customerNumber`, `name`, `email`, `phone`, `mobilePhone`, `ssn`, `type`, `isProtected`, `isActive`, `address1`, `zip`, `city`.
+
+- **Sub-resources:** `v2/contacts/{id}/invoices` and `v2/contract-holders?filter=rentalContact.id eq {id}`.
+- **Observed:** comments are attached by `comments?filter=contactId eq {id}`.
+- `ssn` is a personal identity number. Human output must never show it.
+
+### Invoice (`v2/invoices`, `v2/invoices/{id}`)
+A rent or fee invoice for one contract.
+
+- **Fields:** `id`, `externalId`, `externalInvoiceNo`, `ocr`, `type` (`INVOICE`, …), `paymentType` (e.g. HYRA), `total`, `balance`, `vat`, `handlingFee`, `reduction`, `roundoff`, `invoiceDate`, `dueDate`, `periodFrom`, `periodTo`, `noticeDate`, `regulationStatus` (`PAID`, …), `rentalContractId`, `rentalContractExternalId`, `contact{id,name,…}`, `rentalContract.rentalObject{…}`.
+- **Detail only:** `rows[]` (`text`, `total`, `vat`, `vatPercentage`), `vats[]` and `files[]`.
+- **Observed:** results from `v2/contacts/{id}/invoices` also carry `contractHolderId`.
+- **Confirmed:** `contact` is the person the invoice was **addressed to**. For a co-owned contract that can be the other holder. In one case, the 24 invoices for a contract had a different `contact.id` from the holder being looked up. Filtering by `rentalContractId` alone finds all of them.
+- **Observed:** the board UI filters a holder's invoices with `rentalContractId` *and* `contact.id`. So it shows no invoices for co-owners who aren't the addressee. That's why `phm-cli invoices --resident` filters on the contract only.
+
+### Member (`residents`, `members/{id}`)
+The association's **member register**. It's separate from the contract ledger; "residents" in the URL means members here, not contract holders. Condominium 1234 has 191 members.
+
+- **Fields:** `id`, `name`, `email`, `phone`, `organizationNo`, `apartmentsInfo` (the list is sorted by this), `orgUserId` and `orgUser` (portal login), `rentalContactId`, `rentalContactExternalId`.
+- **Confirmed:**
+  - 54 members have a `rentalContactId`, and all 54 match a contact.
+  - 46 members have a portal user (`orgUserId`).
+- **Unknown:** what links members without a `rentalContactId` to the ledger, apart from their `rentalObjects`.
+
+### Member object (embedded `residents[].rentalObjects[]`)
+Links a member to the objects they own.
+
+- **Fields:** `rentalObjectId`, `rentalContractId`, `rentalContractContactId`, `rentalContractRelationType` (`MAIN_HOLDER`, `Kontraktsinnehavare`), `propertyId`, plus copies of the object's fields (`rentalObjectAddress1`, `rentalObjectApartmentNo`, `rentalObjectSize`, `rentalObjectTypeName`, …).
+- **Confirmed** (across 135 rows):
+  - `rentalObjectId` → a rental object: all 135 match.
+  - `rentalContractContactId` → a **contract holder** `id`: all 135 match. Despite the name, it isn't a contact ID.
+  - `rentalContractId` is null for 67 rows. The other 68 match VALID holders' contracts.
+- **Unknown:** `propertyId` (15 distinct values). It matches neither rental objects, buildings (`rentalBuilding.id`) nor service objects.
+
+### Service object and address (`so/objects`, `so/object-addresses`)
+Property-maintenance objects (project type "Fastighetsskötsel"), grouped by street address. These are **not rental objects**.
+
+- `so/object-addresses` returns 32 addresses with 33 `objects[].objectId`. All 33 are `so/objects` IDs, and none is a `v2/objects` ID.
+- **Confirmed:** the only link to rental objects is the address text. 29 of the 32 addresses match some rental object's `address.address1`.
+- That makes `phm-cli addresses` a list of buildings and entrances for service orders. The object IDs it shows are service-object IDs, not apartment IDs.
+- **Observed:** related endpoints include `so/service-orders`, `so/projects`, `so/condominium-projects` and `so/reports`.
+
+### Owner transfer (`owner-transfers`, `owner-transfers/{id}`)
+The sale of a Bostadsrätt.
+
+- **Fields:** `rentalObjectId` (also embedded `rentalObject`), `caseId`, `brokerCompany`, `status` (seen: `CANCELLED`, `REGISTERED`, `WAITING_APPROVAL`, `WAITING_SI…`), `attachments[]`, `signers[]` (`orgUserId`).
+- **Observed:**
+  - sub-resource `owner-transfers/{id}/buyers`
+  - comments by `ownerTransferId`
+  - `event-logs?filter=ownerTransferId eq {id}`
+  - the transfer links to `cases/{caseId}`
+
+### Mortgage (`v2/objects/{id}/mortgages`)
+Pledges registered on an object, ordered by `mortgageNo`. Only the structure was recorded; no data was checked.
+
+## Other endpoints
+
+**Seen in the UI recording, not mapped:**
+- `settings`
+- `organization-users/all`
+- `comments`
+- `event-logs`
+- `cases/{id}`
+- `cases/{id}/files/{id}`
+
+**Found only in the app code (not called during the recording):**
+- `v2/contacts` (list)
+- `v2/contact-types`
+- `v2/members`
+- `v2/share-transactions`
+- `so/afa-codes`
+- `objects-group`/`objects-groups`
+
+## Limits
+
+- **Recording:** it started when REA attached, so earlier activity is missing. Response bodies were recorded as structure only.
+- **Static analysis:** REA parsed the app code without running it. It failed on most files (176 of 179 didn't parse, and the main file ran out of memory), so the endpoint list above comes from a text search of the JavaScript and may be incomplete.
+- **Scope:** the counts cover condominium 1234 on 2026-12-11. The relationships should hold elsewhere, but the counts won't.

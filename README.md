@@ -67,7 +67,7 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 
 | Command | Shows |
 |---|---|
-| `addresses` | Every property address with its object IDs |
+| `addresses` | Every property-maintenance address with its service-object IDs. These are not apartment IDs; see [docs/data-model.md](docs/data-model.md) |
 | `residents [search]` | Contract holders matching name, phone, email or apartment number. Options: `--relation`, `--status` (default `VALID`), `--all-statuses`, `--apartment-type`, `--object-type` (comma-separated lists), `--from-date`/`--to-date` (contract start, `yyyy-mm-dd`), `--limit` (20, max 100), `--offset` |
 | `resident <id>` | One contract holder: contact, contract, apartment and rent breakdown with the current monthly total |
 | `invoices` | Invoices, newest due date first. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |

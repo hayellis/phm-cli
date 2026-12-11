@@ -27,6 +27,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 
 ## Conventions
 
+- The PHM data model (entities, ID links, confirmed vs unknown) is in `docs/data-model.md`; read it before adding data commands.
 - Inject `fetch` (via `HttpClient`) and the config dir so code is testable; **never hit the real API from tests**.
 - Token storage is shared with the C# tool: `~/.config/phm-digital/tokens.json` (`{accessToken, refreshToken, condominiumId, updatedAt}`) and `trusted-device`, both chmod 600. Keep the format compatible.
 - Tokens may be opaque, not JWTs — `parseJwtMetadata` returns null for those.
