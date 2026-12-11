@@ -1,113 +1,462 @@
-// Loose shapes of the PHM responses the CLI reads. The API returns more; `--json` prints it all.
-// Contacts carry `ssn` (personnummer) — never print it in human output.
+// Response types for the PHM Digital board API, matching docs/data-model.md.
+//
+// Field names and types come from a capture of the board UI's responses (structure only) and
+// read-only checks against real data. Fields only ever observed as `null` are typed by their
+// likely value type plus `null`. The API returns more fields than are typed here; `--json`
+// prints everything.
+//
+// Contacts, invoices, owner-transfer signers and brokers carry `ssn` (personnummer). Never print
+// it in human output.
+
+/** Decimal amount as the API sends it, e.g. "4075.00". */
+export type Money = string;
+/** Calendar date, yyyy-mm-dd. */
+export type IsoDate = string;
+/** Timestamp, ISO 8601. */
+export type IsoDateTime = string;
+
+/** Known values plus any other string the API may add. */
+type OpenUnion<T extends string> = T | (string & {});
 
 export interface Paged<T> {
   total: number;
   results: T[];
 }
 
-export interface ObjectAddress {
-  address: string;
-  city: string;
-  objects: { objectId: number; projectId: number; projectType?: { id: number; name: string; type: string } }[];
+export interface CondominiumRef {
+  id: number;
+  name: string;
 }
 
-export interface Contact {
+interface Timestamps {
+  createdAt?: IsoDateTime;
+  updatedAt?: IsoDateTime | null;
+}
+
+export interface FlatAddress {
+  address1?: string;
+  zip?: string;
+  city?: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rental objects (v2/objects): apartments, parking spaces and other spaces under contract.
+
+export type ObjectTypeName = OpenUnion<"Bostadsrätt" | "Hyresrätter" | "Parkering">;
+
+/** The object fields every embedding carries. */
+export interface RentalObjectCore {
+  id: number;
+  externalId?: string;
+  apartmentNo?: string | null;
+  apartmentIdentityNumber?: string;
+  governmentApartmentNo?: string | null;
+  apartmentTypeCode?: string;
+  /** e.g. "3 RoK brf". */
+  apartmentTypeName?: string;
+  objectTypeName?: ObjectTypeName;
+  /** Square metres, decimal string ("73.0000"). */
+  size?: string;
+  rentYear?: string;
+}
+
+/** All scalar object fields (detail endpoints and the copies embedded in invoices). */
+export interface RentalObjectAttributes extends RentalObjectCore, Timestamps {
+  erpId?: string;
+  customerNumber?: string;
+  objectTypeCode?: string;
+  /** Share of the association, decimal string. */
+  share?: string;
+  shareCostCapital?: Money;
+  shareCostExCapital?: Money;
+  transferFee?: Money;
+  balanceFund?: Money;
+  extraFee?: Money;
+  distrained?: boolean;
+  availableFrom?: IsoDate | null;
+  stairs?: string | null;
+  otherSpaceCode?: string | null;
+  otherSpacePlace?: string | null;
+  vehicleSpaceCode?: string | null;
+  vehicleSpacePlace?: string | null;
+}
+
+/** `v2/objects` and `v2/objects/{id}`. */
+export interface RentalObject extends RentalObjectAttributes {
+  condominium?: CondominiumRef;
+  address?: FlatAddress;
+  /** Detail only. */
+  rentalBuilding?: RentalBuilding;
+  /** Detail only. The monthly fee lines belong to the object, not the contract. */
+  rentalObjectRents?: RentComponent[];
+}
+
+/** Embedded in object detail; no endpoint of its own. */
+export interface RentalBuilding extends Timestamps {
+  id: number;
+  erpId?: string;
+  address?: string;
+  companyCode?: string;
+  blockCode?: string;
+  blockTitle?: string | null;
+  areaCode?: string | null;
+  areaTitle?: string | null;
+  estateCode?: string | null;
+  estateTitle?: string | null;
+}
+
+/** One monthly fee line (`rentalObjectRents[]`). */
+export interface RentComponent extends Timestamps {
+  id: number;
+  externalId?: string;
+  type: OpenUnion<"BASE" | "ADDON">;
+  /** e.g. "Årsavgift bostad", "Bredband". */
+  text: string;
+  amount: Money;
+  fromDate?: IsoDate;
+  toDate?: IsoDate | null;
+}
+
+/** `v2/objects/{id}/mortgages`. */
+export interface Mortgage extends Timestamps {
+  id: number;
+  externalId?: string | null;
+  mortgageNo: string;
+  mortgageCode?: string;
+  mortgageName?: string;
+  registrationDate?: IsoDate;
+  fromDate?: IsoDate;
+  toDate?: IsoDate | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Contacts (v2/contacts): the person or company in the ledger.
+
+export interface ContactSummary {
   id: number;
   externalId?: string;
   name: string;
   email?: string | null;
   phone?: string | null;
   mobilePhone?: string | null;
+  /** Personal identity number. Never print it. */
+  ssn?: string;
   type?: string;
 }
 
-export interface RentalObjectSummary {
+/** `v2/contacts/{id}` and the `contact` embedded in contract-holder detail. */
+export interface Contact extends ContactSummary, FlatAddress, Timestamps {
+  erpId?: string;
+  customerNumber?: string;
+  address2?: string | null;
+  isActive?: boolean;
+  isProtected?: boolean;
+  condominium?: CondominiumRef;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rental contracts and contract holders.
+
+export type ContractRelation = OpenUnion<"Kontraktsinnehavare" | "Andrahandshyresgäst">;
+export type ContractStatus = OpenUnion<"VALID" | "TERMINATED">;
+
+/** Contract fields embedded in contract-holder lists. Contracts have no endpoint of their own. */
+export interface RentalContractSummary {
   id: number;
   externalId?: string;
-  address1?: string;
-  zip?: string;
-  city?: string;
-  apartmentNo?: string;
-  apartmentIdentityNumber?: string;
-  governmentApartmentNo?: string;
-  apartmentTypeName?: string;
-  objectTypeName?: string;
-  size?: string;
-  rentYear?: string;
+  /** e.g. "TRANSFER_AGREEMENT". */
+  contractType?: string;
+  /** e.g. "Månad". */
+  debitPeriod?: string;
+  status?: string;
+  /** "true"/"false" as a string. */
+  isActive?: string;
+  fromDate?: IsoDate;
+  toDate?: IsoDate | null;
+  lastDebitDate?: IsoDate | null;
+  noticeBy?: string | null;
+  noticeDate?: IsoDate | null;
 }
 
-/** List item from v2/contract-holders (the contact is `rentalContact` here). */
-export interface ContractHolderSummary {
+/** Contract embedded in contract-holder detail, with its object (building and rents included). */
+export interface RentalContract extends RentalContractSummary, Timestamps {
+  erpId?: string;
+  customerNumber?: string;
+  rentalObject: RentalObject;
+}
+
+interface ContractHolderBase extends Timestamps {
+  /** Contract-holder ID; `MemberObject.rentalContractContactId` points here. */
   id: number;
-  contractFromDate: string;
-  contractToDate?: string | null;
-  contractRelation: string;
-  contractStatus: string;
+  condominium?: CondominiumRef;
+  contractRelation: ContractRelation;
+  contractStatus: ContractStatus;
+  contractFromDate: IsoDate;
+  contractToDate?: IsoDate | null;
+  /** Percentage owned when a contract has several holders (co-ownership). */
   ownedShare?: string | null;
-  rentalContact: Contact;
-  rentalContract: { id: number; externalId?: string; contractType?: string; status?: string; fromDate?: string };
-  rentalObject: RentalObjectSummary;
+  externalContractNo?: string | null;
 }
 
-export interface RentComponent {
-  id: number;
-  type: string;
-  text: string;
-  amount: string;
-  fromDate?: string;
-  toDate?: string | null;
+/**
+ * `v2/contract-holders`: one contact's role on one contract. A contract has 1-3 holders; a
+ * contact can hold several contracts. The list embeds `rentalContact`/`rentalContract`/`rentalObject`.
+ */
+export interface ContractHolderSummary extends ContractHolderBase {
+  customerNumber?: string;
+  erpId?: string;
+  rentalContact: ContactSummary;
+  rentalContract: RentalContractSummary;
+  rentalObject: RentalObjectCore & FlatAddress;
 }
 
-/** v2/contract-holders/{id} (the contact is `contact` here). */
-export interface ContractHolderDetail {
-  id: number;
-  condominium?: { id: number; name: string };
+/** `v2/contract-holders/{id}`. The detail embeds `contact` and `rentalContract.rentalObject` instead. */
+export interface ContractHolderDetail extends ContractHolderBase {
   contact: Contact;
-  contractFromDate: string;
-  contractToDate?: string | null;
-  contractRelation: string;
-  contractStatus: string;
-  depositAmount?: string | null;
-  dueBalance?: string | null;
-  prepaidRentAmount?: string | null;
-  ownedShare?: string | null;
-  rentalContract: {
-    id: number;
-    externalId?: string;
-    contractType?: string;
-    debitPeriod?: string;
+  depositAmount?: Money | null;
+  dueBalance?: Money | null;
+  prepaidRentAmount?: Money | null;
+  rentalContract: RentalContract;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Invoices (v2/invoices). An invoice belongs to one contract and is addressed to one contact,
+// which for co-owned contracts may be another holder: filter by `rentalContractId`.
+
+export type RegulationStatus = OpenUnion<"PAID">;
+
+/** The addressee embedded in invoices. */
+export interface InvoiceContact extends FlatAddress {
+  id: number;
+  externalId?: string;
+  name: string;
+  /** Personal identity number. Never print it. */
+  ssn?: string;
+  email?: string | null;
+  mobilePhone?: string | null;
+}
+
+/** `v2/invoices` list item. */
+export interface InvoiceItem extends Timestamps {
+  id: number;
+  externalId?: string;
+  erpId?: string;
+  customerNumber?: string;
+  externalInvoiceNo: string;
+  ocr?: string;
+  /** e.g. "INVOICE". */
+  type?: string;
+  /** e.g. "HYRA". */
+  paymentType?: string;
+  total: Money;
+  balance?: Money;
+  vat?: Money;
+  handlingFee?: Money;
+  reduction?: Money;
+  roundoff?: Money;
+  invoiceDate?: IsoDate;
+  dueDate?: IsoDate;
+  periodFrom?: IsoDate;
+  periodTo?: IsoDate;
+  noticeDate?: IsoDate | null;
+  regulationStatus?: RegulationStatus;
+  isActive?: boolean;
+  externalContractNo?: string | null;
+  rentalContractId?: number;
+  rentalContractExternalId?: string;
+  condominium?: CondominiumRef;
+  contact?: InvoiceContact;
+  rentalContract?: {
     status?: string;
-    fromDate?: string;
-    toDate?: string | null;
-    rentalObject: Omit<RentalObjectSummary, "address1" | "zip" | "city"> & {
-      address?: { address1?: string; zip?: string; city?: string };
-      share?: string;
-      rentalObjectRents?: RentComponent[];
-    };
+    fromDate?: IsoDate;
+    toDate?: IsoDate | null;
+    rentalObject?: RentalObjectAttributes & FlatAddress;
   };
 }
 
-export interface InvoiceItem {
+export interface InvoiceRow extends Timestamps {
   id: number;
-  externalInvoiceNo: string;
-  ocr?: string;
-  total: string;
-  balance?: string;
-  vat?: string;
-  invoiceDate?: string;
-  dueDate?: string;
-  periodFrom?: string;
-  periodTo?: string;
-  regulationStatus?: string;
-  type?: string;
-  paymentType?: string;
-  rentalContractId?: number;
-  contact?: { id: number; name: string };
-  rentalContract?: { rentalObject?: RentalObjectSummary };
+  text: string;
+  total: Money;
+  vat?: Money;
+  vatPercentage?: string;
 }
 
+export interface InvoiceVat {
+  amount: Money;
+  amountBasis: Money;
+  percentage: string;
+}
+
+/** `v2/invoices/{id}`. */
 export interface InvoiceDetail extends InvoiceItem {
-  rows?: { id: number; text: string; total: string; vat?: string; vatPercentage?: string }[];
-  vats?: { amount: string; amountBasis: string; percentage: string }[];
+  rows?: InvoiceRow[];
+  vats?: InvoiceVat[];
+  files?: unknown[];
+}
+
+/** `v2/contacts/{id}/invoices` and `v2/objects/{id}/invoices`: a reduced invoice, plus the holder. */
+export interface ContactInvoice {
+  id: number;
+  externalInvoiceNo: string;
+  invoiceDate?: IsoDate;
+  dueDate?: IsoDate;
+  total: Money;
+  balance?: Money;
+  rentalContractId: number;
+  rentalContractExternalId?: string;
+  /** Seen on the contact endpoint. */
+  contractHolderId?: number;
+  contact?: Pick<InvoiceContact, "id" | "externalId" | "name">;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Member register (residents, members/{id}). Separate from the contract ledger.
+
+/** `residents[].rentalObjects[]`: links a member to an object and contract holder. */
+export interface MemberObject extends Timestamps {
+  id: number;
+  rentalObjectId: number;
+  /** Null for roughly half the rows. */
+  rentalContractId: number | null;
+  rentalContractExternalId?: string;
+  /** A contract-holder ID (`ContractHolderSummary.id`), despite the name. */
+  rentalContractContactId: number;
+  rentalContractRelationType?: OpenUnion<"MAIN_HOLDER" | "Kontraktsinnehavare">;
+  /** Unknown ID space: not a rental object, building or service object. */
+  propertyId?: number;
+  rentalObjectExternalId?: string;
+  rentalObjectAddress1?: string;
+  rentalObjectZip?: string;
+  rentalObjectCity?: string;
+  rentalObjectApartmentNo?: string | null;
+  rentalObjectSize?: string;
+  rentalObjectTypeName?: ObjectTypeName;
+}
+
+/** `residents` list item: an association member. */
+export interface Member extends Timestamps {
+  id: number;
+  condominiumId?: number;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  organizationNo?: string | null;
+  /** Summary of the member's apartments; the list is sorted by it. */
+  apartmentsInfo?: string;
+  /** Portal user, when the member has logged in to PHM. */
+  orgUserId?: number | null;
+  orgUser?: { id: number; userId: string; name: string; lastLoginAt?: IsoDateTime } | null;
+  /** Link to the ledger contact, when set. */
+  rentalContactId?: number | null;
+  rentalContactExternalId?: string | null;
+  rentalObjects?: MemberObject[];
+}
+
+/** `members/{id}`: the member as a portal user. */
+export interface MemberDetail extends Timestamps {
+  id: number;
+  userId?: string;
+  condominiumId?: number;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  organizationNo?: string | null;
+  organizationType?: string;
+  rentalContactId?: number | null;
+  lastLoginAt?: IsoDateTime;
+  expireAt?: IsoDateTime | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Property maintenance (so/): service objects grouped by street address. Not rental objects; they
+// only match rental objects by address text.
+
+export interface ProjectType {
+  id: number;
+  /** e.g. "Fastighetsskötsel". */
+  name: string;
+  type: string;
+  description?: string | null;
+}
+
+/** `so/object-addresses` item. */
+export interface ObjectAddress {
+  address: string;
+  city: string;
+  objects: {
+    /** A service-object ID (`ServiceObject.id`), not a rental-object ID. */
+    objectId: number;
+    projectId: number;
+    projectType?: ProjectType;
+  }[];
+}
+
+/** `so/objects` item. Only field names were captured; the types here are inferred. */
+export interface ServiceObject extends Timestamps {
+  id: number;
+  externalId?: string;
+  name?: string;
+  type?: string;
+  description?: string | null;
+  address?: string;
+  zip?: string;
+  city?: string;
+  projectId?: number;
+  projectExternalId?: string;
+  projectTypeId?: number;
+  projectType?: ProjectType;
+  isVisibleForBoard?: boolean;
+  isVisibleForMember?: boolean;
+  isVisibleInPortal?: boolean;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Owner transfers (owner-transfers): the sale of a Bostadsrätt.
+
+export type OwnerTransferStatus = OpenUnion<"CANCELLED" | "REGISTERED" | "WAITING_APPROVAL">;
+
+export interface OwnerTransfer extends Timestamps {
+  id: number;
+  status: OwnerTransferStatus;
+  rentalObjectId: number | null;
+  rentalObject?: Pick<
+    RentalObjectCore,
+    "id" | "externalId" | "apartmentNo" | "apartmentIdentityNumber" | "apartmentTypeCode" | "apartmentTypeName" | "objectTypeName"
+  > & { address1?: string; objectTypeCode?: string };
+  /** Linked case (`cases/{id}`). */
+  caseId?: number | null;
+  price?: Money;
+  contractDate?: IsoDate;
+  accessionDate?: IsoDate;
+  debtCheckDate?: IsoDate;
+  isSellerWithoutDebt?: boolean;
+  brokerCompanyName?: string;
+  brokerName?: string;
+  brokerEmail?: string;
+  brokerPhone?: string;
+  /** Personal identity number. Never print it. */
+  brokerSsn?: string;
+  signers?: {
+    id: number;
+    orgUserId: number | null;
+    name: string;
+    role: string;
+    email?: string;
+    phone?: string;
+    /** Personal identity number. Never print it. */
+    ssn?: string;
+  }[];
+}
+
+/** `owner-transfers/{id}/buyers` item. */
+export interface OwnerTransferBuyer extends FlatAddress, Timestamps {
+  id: number;
+  ownerTransferId: number;
+  name: string;
+  type?: string;
+  organizationNo?: string;
+  ownerShare?: string;
+  email?: string;
+  mobilePhone?: string;
 }
