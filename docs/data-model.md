@@ -30,7 +30,11 @@ erDiagram
     MEMBER ||--o{ MEMBER_OBJECT : rentalObjects
     MEMBER_OBJECT }o--|| RENTAL_OBJECT : rentalObjectId
     MEMBER_OBJECT }o--|| CONTRACT_HOLDER : rentalContractContactId
-    RENTAL_OBJECT ||--o{ OWNER_TRANSFER : "sold via"
+    RENTAL_OBJECT ||--o{ SHARE_TRANSACTION : "ownership register"
+    SHARE_TRANSACTION ||--|{ SHARE_PARTY : "buyers and sellers"
+    SHARE_PARTY }o--|| CONTACT : contact
+    SHARE_TRANSACTION }o--o| RENTAL_CONTRACT : "buyer/seller contract"
+    RENTAL_OBJECT ||--o{ OWNER_TRANSFER : "portal sales (2025-)"
     OWNER_TRANSFER ||--o{ BUYER : buyers
     RENTAL_OBJECT ||--o{ MORTGAGE : pledged
     SO_ADDRESS ||--|{ SO_OBJECT : groups
@@ -49,6 +53,8 @@ An apartment, parking space or other space, i.e. the thing a contract is for. Co
 - **Fields:** `id`, `externalId`, `erpId`, `objectTypeName`/`Code`, `apartmentTypeName`/`Code` (e.g. "3 RoK brf"), `apartmentNo`, `governmentApartmentNo`, `apartmentIdentityNumber`, `address{address1,zip,city}`, `size` (0 for parking), `share`, `shareCostCapital`, `shareCostExCapital`, `rentYear` (the **yearly** rent, i.e. 12 × the monthly total, not a year), `transferFee`, `balanceFund`, `extraFee`, `distrained`, `availableFrom`.
 - **Detail only:** `rentalBuilding` (building: `id`, `erpId`, `address`, block/estate/area codes) and `rentalObjectRents[]` (rent components).
 - **Sub-resources the UI uses:**
+  - `v2/share-transactions?filter=rentalObject.id eq {id}` (ownership history)
+  - `comments?filter=objectId eq {externalId}`. This takes the object's **external** number, not its `id`.
   - `v2/objects/{id}/invoices`
   - `v2/objects/{id}/mortgages` (ordered by `mortgageNo`)
   - `v2/contract-holders?filter=rentalObject.id eq {id}`
@@ -142,8 +148,25 @@ A maintenance or repair request on a service object. Condominium 1234 has 366, a
   - `contractExternalId` → a rental contract's `externalId` for all 7 orders that have one. This is the only link found from the maintenance side to the rental ledger. It uses the external ID, not the numeric one.
 - **Observed:** `apartmentExternalId` was empty on every order.
 
+### Share transaction (`v2/share-transactions`, `v2/share-transactions/{id}`)
+**The association's ownership register.** It records every change of ownership of a bostadsrätt, including those made before PHM. Condominium 1234 has 121 back to at least 2021, of which 4 are inheritances. It's the source of truth for who owns what. Owner transfers below only cover sales handled in the portal.
+
+- **Fields:** `id`, `externalId` (transaction number), `contractDate`, `accessionDate`, `purchasePrice`, `isHeritage` (inheritance or division of property rather than a sale), `rentalObject{id, apartmentNo, …}`, `buyerRentalContract`, `sellerRentalContract` (null for the first registered owner), and `contacts[]`.
+- **Parties:** each entry in `contacts[]` is `{type: BUYER|SELLER, share, contact{id, name, ssn, zip, city}}`.
+- **Confirmed:**
+  - Buyers carry the share they get.
+  - A seller who gives up their share carries a negative share.
+  - When a co-owner takes over the other half (an inheritance in the observed case), the remaining owner appears as `SELLER` with their old share (positive) **and** as `BUYER` with the new total.
+- **Confirmed:** this register can disagree with the contract holder's `ownedShare`. In one case the holder still showed 50 % after an inheritance had moved the full 100 % to them.
+- **Confirmed filters:**
+  - `eq` on `id`, `rentalObject.id`, `contacts.contact.id` and `isHeritage`.
+  - `ge` on `contractDate` and `purchasePrice`.
+  - `ilike` on `rentalObject.apartmentNo`, `contacts.contact.name` and `externalId`.
+  - With a filter on parties, `total` counts matching *party rows*, so it can exceed the transactions returned. In one case it reported 3 for 2 transactions.
+- **Observed:** the object page in the UI loads this as `v2/share-transactions?filter=rentalObject.id eq {id}`, ordered by `contractDate desc`. The UI also has a `/report-share-transactions` report.
+
 ### Owner transfer (`owner-transfers`, `owner-transfers/{id}`)
-The sale of a Bostadsrätt. Condominium 1234 has 22: 15 `REGISTERED` and 7 `CANCELLED`, from 2025-01 to 2026-10.
+A sale of a Bostadsrätt **handled in the PHM portal**: broker, debt check, signing and approval. PHM holds no older or initial transfers (confirmed by a board member), so most owners have no owner transfer. Use share transactions for the history. Condominium 1234 has 22: 15 `REGISTERED` and 7 `CANCELLED`, from 2025-01 to 2026-10.
 
 - **Confirmed:**
   - 21 of the 22 have a `rentalObjectId`, and 15 have a `caseId`.
@@ -151,6 +174,7 @@ The sale of a Bostadsrätt. Condominium 1234 has 22: 15 `REGISTERED` and 7 `CANC
   - The list accepts `ilike` filters on `brokerName`, `brokerCompanyName`, `rentalObjectApartmentNo` and `rentalObjectApartmentIdentityNumber`, and `eq` on `status` and `rentalObjectId`.
   - Filters on the embedded object (`rentalObject.address1`, `rentalObject.apartmentNo`) are rejected with HTTP 400.
 - **Observed:** buyers have `type` (e.g. `PERSON`) and `ownerShare`. Signers have `role` (`SIGNER`, `VIEWER`).
+- **Observed in the app code:** `owner-transfers/{id}/signers` (with `/signers-ordering`), `owner-transfers/{id}/approvers`, `owner-transfers/{id}/buyers/{id}`, buyer `/credit-check` (POST), and `owner-transfers/me/approvals`.
 
 - **Fields:** `rentalObjectId` (also embedded `rentalObject`), `caseId`, `brokerCompany`, `status` (seen: `CANCELLED`, `REGISTERED`, `WAITING_APPROVAL`, `WAITING_SI…`), `attachments[]`, `signers[]` (`orgUserId`).
 - **Observed:**

@@ -43,7 +43,7 @@ export function dateFilter(field: string, op: "ge" | "le", date: string | undefi
   return [["filter", `${field} ${op} ${date}`]];
 }
 
-export function eqFilter(field: string, value: number | string | undefined): QueryPairs {
+export function eqFilter(field: string, value: number | string | boolean | undefined): QueryPairs {
   return value === undefined ? [] : [["filter", `${field} eq ${value}`]];
 }
 

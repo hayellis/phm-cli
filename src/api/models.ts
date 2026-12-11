@@ -507,7 +507,51 @@ export interface ServiceObject extends Timestamps {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Owner transfers (owner-transfers): the sale of a Bostadsrätt.
+// Share transactions (v2/share-transactions): the association's ownership register. Every change
+// of ownership of a bostadsrätt, including ones made before PHM (owner-transfers only holds sales
+// handled in the portal, from 2025).
+
+export type ShareTransactionPartyType = OpenUnion<"BUYER" | "SELLER">;
+
+export interface ShareTransactionParty {
+  type: ShareTransactionPartyType;
+  /**
+   * Percent as a decimal string, as recorded. Buyers carry the share they get. Sellers usually carry a
+   * negative share given up, but a remaining co-owner listed as seller can carry a positive one.
+   */
+  share: string;
+  contact: {
+    id: number;
+    name: string;
+    /** Personal identity number. Never print it. */
+    ssn?: string | null;
+    zip?: string | null;
+    city?: string | null;
+  };
+}
+
+export interface ShareTransaction extends Timestamps {
+  id: number;
+  externalId?: string;
+  erpId?: string;
+  customerNumber?: string;
+  contractDate?: IsoDate;
+  accessionDate?: IsoDate;
+  purchasePrice?: Money;
+  /** Inheritance or division of property rather than a sale. */
+  isHeritage?: boolean;
+  condominium?: CondominiumRef;
+  rentalObject: { id: number; apartmentNo?: string; apartmentTypeCode?: string; objectTypeCode?: string };
+  /** One entry per buyer and seller; a party can appear as both (e.g. taking over a co-owner's share). */
+  contacts: ShareTransactionParty[];
+  buyerRentalContract?: Pick<RentalContractSummary, "id" | "externalId" | "status" | "fromDate" | "toDate"> | null;
+  /** Null for the first registered transaction (e.g. a new production or the ledger's starting point). */
+  sellerRentalContract?: Pick<RentalContractSummary, "id" | "externalId" | "status" | "fromDate" | "toDate"> | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Owner transfers (owner-transfers): sales handled in the PHM portal (broker, signing, approval).
+// The service holds no older or initial transfers; see share transactions for full history.
 
 /** REGISTERED and CANCELLED seen in data; WAITING_* while in progress. */
 export type OwnerTransferStatus = OpenUnion<"CANCELLED" | "REGISTERED" | "WAITING_APPROVAL" | "WAITING_SIGNATURE">;

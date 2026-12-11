@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import { styleText } from "node:util";
-import { getObject, getObjectHolders, getObjectMortgages, searchObjects } from "../api/condominium.js";
+import { getObject, getObjectHolders, getObjectMortgages, searchObjects, searchShareTransactions } from "../api/condominium.js";
+import { shareTransactionRows } from "./shareTransactions.js";
 import type { ContractHolderSummary, Mortgage, RentalObject } from "../api/models.js";
 import { renderTable } from "../output.js";
 import { rentRows } from "./residents.js";
@@ -114,12 +115,13 @@ export function objectCommand(): Command {
     .argument("<id>", "object ID (from 'phm-cli objects')", parsePositiveInt)
     .action(async (id: number, flags: DataFlags) => {
       const { client, condominiumId } = await dataContext(flags);
-      const [object, holders, mortgages] = await Promise.all([
+      const [object, holders, mortgages, ownership] = await Promise.all([
         getObject(client, condominiumId, id),
         getObjectHolders(client, condominiumId, id),
         getObjectMortgages(client, condominiumId, id),
+        searchShareTransactions(client, condominiumId, { rentalObjectId: id, limit: 100 }),
       ]);
-      if (flags.json) return printJson({ object, holders, mortgages });
+      if (flags.json) return printJson({ object, holders, mortgages, ownership });
 
       console.log(objectDetails(object));
       const { rows, total } = rentRows(object.rentalObjectRents);
@@ -134,6 +136,16 @@ export function objectCommand(): Command {
         if (holders.total > holders.results.length) console.log(styleText("gray", `${holders.total} contract holders in total`));
       } else {
         console.log("No contract holders.");
+      }
+      if (ownership.results.length > 0) {
+        console.log();
+        console.log(styleText("bold", "Ownership history"));
+        console.log(
+          renderTable(
+            ["ID", "Contract", "Accession", "Kind", "Price", "Sellers (share)", "Buyers (share)"],
+            shareTransactionRows(ownership.results, false),
+          ),
+        );
       }
       if (mortgages.results.length > 0) {
         console.log();

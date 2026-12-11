@@ -11,6 +11,7 @@ import { objectCommand, objectsCommand } from "./commands/objects.js";
 import { contactCommand, contactsCommand } from "./commands/contacts.js";
 import { ownerTransferCommand, ownerTransfersCommand } from "./commands/ownerTransfers.js";
 import { serviceOrderCommand, serviceOrdersCommand } from "./commands/serviceOrders.js";
+import { shareTransactionCommand, shareTransactionsCommand } from "./commands/shareTransactions.js";
 import { residentCommand, residentsCommand } from "./commands/residents.js";
 import { PhmApiError } from "./api/client.js";
 import { PhmAuthError } from "./auth/errors.js";
@@ -37,6 +38,8 @@ const program = new Command("phm-cli")
   .addCommand(residentCommand())
   .addCommand(contactsCommand())
   .addCommand(contactCommand())
+  .addCommand(shareTransactionsCommand())
+  .addCommand(shareTransactionCommand())
   .addCommand(ownerTransfersCommand())
   .addCommand(ownerTransferCommand())
   .addCommand(serviceOrdersCommand())

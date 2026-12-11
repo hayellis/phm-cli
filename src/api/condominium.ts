@@ -14,6 +14,7 @@ import type {
   RentalObject,
   ServiceOrder,
   ServiceOrderStatusSummary,
+  ShareTransaction,
   WorkOrder,
 } from "./models.js";
 import { dateFilter, eqFilter, facetFilter, order, paging, searchFilter, type QueryPairs } from "./query.js";
@@ -303,4 +304,47 @@ export function getServiceOrderStatusSummary(
   since?: string,
 ): Promise<ServiceOrderStatusSummary> {
   return client.get(`${base(condominiumId)}/so/service-orders/status-summary`, sinceFilter(since));
+}
+
+export interface ShareTransactionSearch {
+  /** Matches a party's name, the apartment number or the transaction number. */
+  text?: string;
+  rentalObjectId?: number;
+  contactId?: number;
+  /** Contract date on or after, yyyy-mm-dd. */
+  since?: string;
+  /** Only inheritance/division (true) or only sales (false). */
+  heritage?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+/**
+ * The ownership register, newest contract date first. With filters on parties (`contacts.contact.*`)
+ * `total` counts matching party rows, not transactions, so it can exceed what the pages hold.
+ */
+export function searchShareTransactions(
+  client: PhmClient,
+  condominiumId: number,
+  s: ShareTransactionSearch = {},
+): Promise<Paged<ShareTransaction>> {
+  return client.get(`${base(condominiumId)}/v2/share-transactions`, [
+    ...paging(s.limit ?? 20, s.offset),
+    ...order("contractDate desc"),
+    ...searchFilter(["contacts.contact.name", "rentalObject.apartmentNo", "externalId"], s.text),
+    ...eqFilter("rentalObject.id", s.rentalObjectId),
+    ...eqFilter("contacts.contact.id", s.contactId),
+    ...dateFilter("contractDate", "ge", s.since),
+    ...eqFilter("isHeritage", s.heritage),
+  ]);
+}
+
+export function getShareTransaction(client: PhmClient, condominiumId: number, id: number): Promise<ShareTransaction> {
+  return client.get(`${base(condominiumId)}/v2/share-transactions/${id}`);
+}
+
+/** Drops repeated transactions (party filters return one row per matching party). */
+export function uniqueTransactions(transactions: ShareTransaction[]): ShareTransaction[] {
+  const seen = new Set<number>();
+  return transactions.filter((t) => !seen.has(t.id) && seen.add(t.id));
 }

@@ -71,10 +71,12 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 | `residents [search]` | Contract holders matching name, phone, email or apartment number. Options: `--relation`, `--status` (default `VALID`), `--all-statuses`, `--apartment-type`, `--object-type` (comma-separated lists), `--from-date`/`--to-date` (contract start, `yyyy-mm-dd`), `--limit` (20, max 100), `--offset` |
 | `resident <id>` | One contract holder: contact, contract, apartment and rent breakdown with the current monthly total |
 | `objects [search]` | Rental objects (apartments, parking, other spaces) with their current holders. The search matches object number, address, zip, city, apartment number or apartment type. Options: `--type` (e.g. `Bostadsrätt,Parkering`), `--apartment-type`, `--limit` (20, max 100), `--offset` |
-| `object <id>` | One object: details, yearly rent, monthly fee breakdown, contract holders over time and mortgages |
+| `object <id>` | One object: details, yearly rent, monthly fee breakdown, contract holders over time, ownership history and mortgages |
 | `contacts [search]` | Contacts (the people and companies holding contracts). The search matches name, email, phone, contact number or personal identity number. Options: `--type` (`PRIVATE`, `COMPANY`), `--limit` (20, max 100), `--offset` |
 | `contact <id>` | One contact: details, every contract they hold or held, and recent invoices addressed to them (`--invoices <n>`, default 5) |
-| `owner-transfers [search]` | Owner transfers (sales of bostadsrätter), newest first. The search matches broker name, broker company, apartment number or apartment identity number. Options: `--status` (e.g. `REGISTERED,CANCELLED`), `--object <id>`, `--limit` (20, max 100), `--offset` |
+| `share-transactions [search]` | The ownership register: every sale, inheritance and change of share, newest first. The search matches a buyer's or seller's name, apartment number or transaction number. Options: `--object <id>`, `--contact <id>`, `--since <yyyy-mm-dd>`, `--heritage` / `--no-heritage`, `--limit` (20, max 100), `--offset` |
+| `share-transaction <id>` | One transaction: dates, price, kind, and each buyer's and seller's recorded share |
+| `owner-transfers [search]` | Sales handled in the PHM portal (from 2025; older and initial transfers aren't held), newest first. The search matches broker name, broker company, apartment number or apartment identity number. Options: `--status` (e.g. `REGISTERED,CANCELLED`), `--object <id>`, `--limit` (20, max 100), `--offset` |
 | `owner-transfer <id>` | One transfer: object, dates, debt check, broker, buyers and signers |
 | `service-orders [search]` | Service orders (maintenance and repair requests), newest first. The search matches title, description, registration number, reporter, apartment number or address. Options: `--status` (`NEW`, `ONGOING`, `PAUSED`, `COMPLETED`, `CANCELED`), `--type` (default `SERVICE_ORDER,ADD_ON_ORDER`; also `RECURING_ORDER`), `--object <id>`, `--since <yyyy-mm-dd>`, `--summary` (counts per status), `--limit` (20, max 100), `--offset` |
 | `service-order <id>` | One service order: details, description, internal notes, comments and work done. Door codes and master-key details are never shown |
@@ -90,6 +92,7 @@ phm-cli residents Andersson
 phm-cli resident <resident-id>
 phm-cli contact <contact-id>              # Contact ID from 'resident'
 phm-cli invoices --resident <resident-id>
+phm-cli share-transactions --object <object-id>   # ownership history
 phm-cli owner-transfers --status REGISTERED
 phm-cli service-orders --status ONGOING
 phm-cli service-orders --summary --since 2026-01-01
