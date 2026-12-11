@@ -422,12 +422,17 @@ export interface ServiceObject extends Timestamps {
 // ---------------------------------------------------------------------------------------------
 // Owner transfers (owner-transfers): the sale of a Bostadsrätt.
 
-export type OwnerTransferStatus = OpenUnion<"CANCELLED" | "REGISTERED" | "WAITING_APPROVAL">;
+/** REGISTERED and CANCELLED seen in data; WAITING_* while in progress. */
+export type OwnerTransferStatus = OpenUnion<"CANCELLED" | "REGISTERED" | "WAITING_APPROVAL" | "WAITING_SIGNATURE">;
 
 export interface OwnerTransfer extends Timestamps {
   id: number;
   status: OwnerTransferStatus;
   rentalObjectId: number | null;
+  /** List and detail; null when the transfer isn't tied to an object. */
+  rentalObjectApartmentNo?: string | null;
+  rentalObjectApartmentIdentityNumber?: string | null;
+  brokerCompany?: { id: number; name: string; organizationNo?: string } | null;
   rentalObject?: Pick<
     RentalObjectCore,
     "id" | "externalId" | "apartmentNo" | "apartmentIdentityNumber" | "apartmentTypeCode" | "apartmentTypeName" | "objectTypeName"

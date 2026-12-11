@@ -8,6 +8,8 @@ import type {
   InvoiceItem,
   Mortgage,
   ObjectAddress,
+  OwnerTransfer,
+  OwnerTransferBuyer,
   Paged,
   RentalObject,
 } from "./models.js";
@@ -204,4 +206,37 @@ export function getContactInvoices(
   limit = 10,
 ): Promise<Paged<ContactInvoice>> {
   return client.get(`${base(condominiumId)}/v2/contacts/${contactId}/invoices`, [...paging(limit), ...order("dueDate desc")]);
+}
+
+export interface OwnerTransferSearch {
+  /** Matches broker name, broker company, apartment number or apartment identity number. */
+  text?: string;
+  /** Comma-separated, e.g. "REGISTERED,CANCELLED". */
+  statuses?: string;
+  rentalObjectId?: number;
+  limit?: number;
+  offset?: number;
+}
+
+/** Sales of bostadsrätter, newest first. (The API rejects filters on the embedded object's address.) */
+export function searchOwnerTransfers(
+  client: PhmClient,
+  condominiumId: number,
+  s: OwnerTransferSearch = {},
+): Promise<Paged<OwnerTransfer>> {
+  return client.get(`${base(condominiumId)}/owner-transfers`, [
+    ...paging(s.limit ?? 20, s.offset),
+    ...order("createdAt desc"),
+    ...searchFilter(["brokerName", "brokerCompanyName", "rentalObjectApartmentNo", "rentalObjectApartmentIdentityNumber"], s.text),
+    ...facetFilter("status", s.statuses),
+    ...eqFilter("rentalObjectId", s.rentalObjectId),
+  ]);
+}
+
+export function getOwnerTransfer(client: PhmClient, condominiumId: number, id: number): Promise<OwnerTransfer> {
+  return client.get(`${base(condominiumId)}/owner-transfers/${id}`);
+}
+
+export function getOwnerTransferBuyers(client: PhmClient, condominiumId: number, id: number): Promise<Paged<OwnerTransferBuyer>> {
+  return client.get(`${base(condominiumId)}/owner-transfers/${id}/buyers`, [...paging(100), ...order("id asc")]);
 }

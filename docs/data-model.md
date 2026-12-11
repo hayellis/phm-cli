@@ -134,7 +134,14 @@ A maintenance or repair request on a service object. Condominium 1234 has 366, a
 - **Observed:** `apartmentExternalId` was empty on every order.
 
 ### Owner transfer (`owner-transfers`, `owner-transfers/{id}`)
-The sale of a Bostadsrätt.
+The sale of a Bostadsrätt. Condominium 1234 has 22: 15 `REGISTERED` and 7 `CANCELLED`, from 2025-01 to 2026-10.
+
+- **Confirmed:**
+  - 21 of the 22 have a `rentalObjectId`, and 15 have a `caseId`.
+  - `price` is `0.00` on every registered transfer, so it isn't filled in.
+  - The list accepts `ilike` filters on `brokerName`, `brokerCompanyName`, `rentalObjectApartmentNo` and `rentalObjectApartmentIdentityNumber`, and `eq` on `status` and `rentalObjectId`.
+  - Filters on the embedded object (`rentalObject.address1`, `rentalObject.apartmentNo`) are rejected with HTTP 400.
+- **Observed:** buyers have `type` (e.g. `PERSON`) and `ownerShare`. Signers have `role` (`SIGNER`, `VIEWER`).
 
 - **Fields:** `rentalObjectId` (also embedded `rentalObject`), `caseId`, `brokerCompany`, `status` (seen: `CANCELLED`, `REGISTERED`, `WAITING_APPROVAL`, `WAITING_SI…`), `attachments[]`, `signers[]` (`orgUserId`).
 - **Observed:**
