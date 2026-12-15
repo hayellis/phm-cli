@@ -11,7 +11,7 @@ phm-cli needs Node 24 or newer. Releases are published to [npmjs.org](https://ww
 ```toml
 [tools]
 node = "24"  # phm-cli runs on node; mise doesn't add it for you
-"npm:@hayellis/phm-cli" = { version = "latest", minimum_release_age = "0s" }
+"npm:@hayellis/phm-cli" = { version = "latest", minimum_release_age = "0s", allow_low_downloads = true }
 ```
 
 To skip npm and use the single-file release instead, replace the second line with:
@@ -20,7 +20,7 @@ To skip npm and use the single-file release instead, replace the second line wit
 "github:hayellis/phm-cli" = { version = "latest", asset_pattern = "phm-cli.mjs", bin = "phm-cli", minimum_release_age = "0s" }
 ```
 
-By default, mise waits 24 hours before using a new release; `minimum_release_age = "0s"` lets you get one on the day it's published. To pin a version, use `version = "0.3.0"` instead of `latest`.
+By default, mise waits 24 hours before using a new release; `minimum_release_age = "0s"` lets you get one on the day it's published. For `npm:` tools, mise also refuses packages that are new or rarely downloaded, as a supply-chain safeguard, and phm-cli is both. `allow_low_downloads = true` approves this package. The `github:` install isn't affected. To pin a version, use `version = "0.3.0"` instead of `latest`.
 
 **With npm:**
 
