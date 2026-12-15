@@ -1,7 +1,11 @@
 {
-  "name": "phm-cli",
+  "name": "@hayellis/phm-cli",
   "version": "0.1.0",
   "description": "Command-line client for the PHM Digital (phmdigital.se) platform",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hayellis/phm-cli.git"
+  },
   "type": "module",
   "bin": {
     "phm-cli": "dist/cli.js"
@@ -9,6 +13,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "engines": {
     "node": ">=24"
   },

@@ -202,10 +202,19 @@ Bump `version` in `package.json`, commit, then tag and push:
 git tag v0.2.0 && git push origin master v0.2.0
 ```
 
-The release workflow checks that the tag matches `package.json`, runs the checks, and attaches `phm-cli-<version>.tgz` and `SHA256SUMS` to a GitHub Release. To re-run it for an existing tag, use *Run workflow* on the Release action with that tag. Install a release with:
+The release workflow checks that the tag matches `package.json` and runs the checks. It then attaches `hayellis-phm-cli-<version>.tgz` and `SHA256SUMS` to a GitHub Release and publishes `@hayellis/phm-cli` to GitHub Packages. A version that is already published is skipped. To re-run it for an existing tag, use *Run workflow* on the Release action with that tag.
+
+To install from GitHub Packages, you need a GitHub token with `read:packages`, even for public packages (`gh auth refresh -s read:packages`, then `gh auth token`). Put this in `~/.npmrc`:
+
+```ini
+@hayellis:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=<token>
+```
+
+Then install it:
 
 ```bash
-npm install -g https://github.com/hayellis/phm-cli/releases/download/v0.2.0/phm-cli-0.2.0.tgz
+npm install -g @hayellis/phm-cli
 ```
 
 ## Troubleshooting

@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write # create GitHub Releases and upload assets
+  packages: write # publish to GitHub Packages (npm.pkg.github.com)
 
 jobs:
   release:
@@ -63,4 +64,19 @@ jobs:
             gh release upload "$TAG" out/* --clobber
           else
             gh release create "$TAG" out/* --title "$TAG" --generate-notes --verify-tag
+          fi
+
+      - name: Publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # npm expands ${NODE_AUTH_TOKEN} itself, so the token never lands in the file.
+          printf '%s\n' '@hayellis:registry=https://npm.pkg.github.com' \
+            '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$RUNNER_TEMP/.npmrc"
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+          name="$(node -p 'require("./package.json").name')"
+          if npm view "$name@${TAG#v}" version >/dev/null 2>&1; then
+            echo "$name@${TAG#v} is already published; skipping"
+          else
+            npm publish out/*.tgz
           fi
