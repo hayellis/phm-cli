@@ -253,3 +253,7 @@ Installing a release is covered in [Install](#install).
 **"Login needs … but stdin is not a terminal".** The login needs an answer (usually the SMS code) and there's no terminal to type it into. Run it in a terminal, or pass `--otp`/`--email`/`--password`.
 
 **Login hangs.** One of phmdigital.se's IPv6 addresses blackholes connections. The CLI resolves IPv4 first (`src/http.ts`) to avoid it; run with `PHM_VERBOSE=1` to see which call stalls.
+
+## License
+
+[MIT](LICENSE)
