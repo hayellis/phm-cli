@@ -203,11 +203,14 @@ CI (`.github/workflows/ci.yml`) runs typecheck, test and build on every push to 
 
 ## Releasing
 
-Bump `version` in `package.json`, commit, then tag and push:
+Merge changes through pull requests: the release notes are generated from the PRs merged since the last tag. Then, on an up-to-date `master`:
 
 ```bash
-git tag v0.2.0 && git push origin master v0.2.0
+mise run bump -- minor --dry-run   # preview: 0.1.0 → 0.2.0
+mise run bump -- minor --push      # or patch, major, or an explicit 0.2.0
 ```
+
+`bump` refuses to run unless the tree is clean, you're on `master`, `master` matches `origin/master`, and the tag doesn't exist yet. It runs typecheck and tests, then sets the version in `package.json` and `src/version.ts`, commits `Release vX.Y.Z` and creates an annotated tag. If any of that fails, it puts everything back. With `--push` it pushes `master` and the tag together, which starts the release. Without it, it prints the push command.
 
 The release workflow checks that the tag matches `package.json` and runs the checks. It then attaches `hayellis-phm-cli-<version>.tgz` and `SHA256SUMS` to a GitHub Release and publishes `@hayellis/phm-cli` to GitHub Packages. A version that is already published is skipped. To re-run it for an existing tag, use *Run workflow* on the Release action with that tag.
 
