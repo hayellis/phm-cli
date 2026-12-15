@@ -4,28 +4,9 @@ TypeScript command-line client for the [PHM Digital](https://phmdigital.se) plat
 
 ## Install
 
-Releases are published to GitHub Packages as `@hayellis/phm-cli`, which needs Node 24 or newer.
+phm-cli needs Node 24 or newer. Releases are published to [npmjs.org](https://www.npmjs.com/package/@hayellis/phm-cli) as `@hayellis/phm-cli`, and attached to each [GitHub Release](https://github.com/hayellis/phm-cli/releases) as a single file, `phm-cli.mjs`. Neither needs an account or token.
 
-**1. Registry access (once).** GitHub Packages needs a token with `read:packages`, even for public packages. Run this in a terminal to add the scope:
-
-```bash
-gh auth refresh -h github.com -s read:packages
-```
-
-Put this in `~/.npmrc`, keeping `${GH_NPM_TOKEN}` as written. npm and mise fill it in from the environment, so the file never contains the token:
-
-```ini
-@hayellis:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GH_NPM_TOKEN}
-```
-
-and export the token from your shell profile (e.g. `~/.zshrc`):
-
-```bash
-export GH_NPM_TOKEN="$(gh auth token 2>/dev/null)"
-```
-
-**2a. Install as a mise tool (recommended).** Add phm-cli to your global mise config (`~/.config/mise/config.toml`):
+**With mise (recommended).** Add phm-cli to your global mise config (`~/.config/mise/config.toml`), then run `mise install`:
 
 ```toml
 [tools]
@@ -33,13 +14,21 @@ node = "24"  # phm-cli runs on node; mise doesn't add it for you
 "npm:@hayellis/phm-cli" = { version = "latest", minimum_release_age = "0s" }
 ```
 
-Then run `mise install`. `minimum_release_age = "0s"` lets you get a release on the day it's published; by default mise waits 24 hours before using a new release. To pin a version, use `version = "0.2.0"` instead of `latest`. To update, run `phm-cli update`, which runs `mise upgrade npm:@hayellis/phm-cli` for a mise install, or run that command yourself.
+To skip npm and use the single-file release instead, replace the second line with:
 
-**2b. Or install with npm:**
+```toml
+"github:hayellis/phm-cli" = { version = "latest", asset_pattern = "phm-cli.mjs", bin = "phm-cli", minimum_release_age = "0s" }
+```
+
+By default, mise waits 24 hours before using a new release; `minimum_release_age = "0s"` lets you get one on the day it's published. To pin a version, use `version = "0.3.0"` instead of `latest`.
+
+**With npm:**
 
 ```bash
 npm install -g @hayellis/phm-cli
 ```
+
+**Updating.** `phm-cli update` uses whatever installed it: `mise upgrade` for a mise tool, `npm install -g` for npm.
 
 ## Development setup
 
@@ -79,9 +68,9 @@ Shows the cached login: when the access and refresh tokens expire (UTC), how muc
 
 ### `phm-cli update`
 
-Installs the latest release from GitHub Packages. It uses `mise upgrade npm:@hayellis/phm-cli` for a mise install and `npm install -g @hayellis/phm-cli@<latest>` otherwise. `--check` only reports, and exits with 1 when an update is available. A source checkout isn't updated; use `git pull` there.
+Installs the latest release, using the same method that installed phm-cli: `mise upgrade npm:@hayellis/phm-cli` or `mise upgrade github:hayellis/phm-cli` for a mise tool, and `npm install -g @hayellis/phm-cli@<latest>` for npm. `--check` only reports, and exits with 1 when an update is available. A source checkout or a downloaded `phm-cli.mjs` isn't updated: use `git pull` in a checkout, or download the file again.
 
-Otherwise, phm-cli checks for a new version at most once a day. The check runs in a background process and doesn't slow commands down, and the result is cached in `~/.config/phm-digital/update-check.json`. When a newer version exists, commands print a one-line notice on stderr. The check is skipped when stderr isn't a terminal, when `CI` is set, or with `PHM_NO_UPDATE_CHECK=1`. Both the check and the update use the GitHub Packages token in `~/.npmrc` (see [Install](#install)).
+Otherwise, phm-cli checks for a new version at most once a day. The check runs in a background process and doesn't slow commands down, and the result is cached in `~/.config/phm-digital/update-check.json`. When a newer version exists, commands print a one-line notice on stderr. The check is skipped when stderr isn't a terminal, when `CI` is set, or with `PHM_NO_UPDATE_CHECK=1`. The check reads the latest release from GitHub's public API, so it needs no token.
 
 ### `phm-cli api <path>`
 
@@ -251,7 +240,9 @@ mise run bump -- minor --push      # or patch, major, or an explicit 0.2.0
 
 `bump` refuses to run unless the tree is clean, you're on `master`, `master` matches `origin/master`, and the tag doesn't exist yet. It runs typecheck and tests, then sets the version in `package.json` and `src/version.ts`, commits `Release vX.Y.Z` and creates an annotated tag. If any of that fails, it puts everything back. With `--push` it pushes `master` and the tag together, which starts the release. Without it, it prints the push command.
 
-The release workflow checks that the tag matches `package.json` and runs the checks. It then attaches `hayellis-phm-cli-<version>.tgz` and `SHA256SUMS` to a GitHub Release and publishes `@hayellis/phm-cli` to GitHub Packages. A version that is already published is skipped. To re-run it for an existing tag, use *Run workflow* on the Release action with that tag.
+The release workflow checks that the tag matches `package.json` and runs the checks. It then publishes `@hayellis/phm-cli` to npmjs.org with provenance, skipping a version that is already there. Finally it attaches `hayellis-phm-cli-<version>.tgz`, the bundled `phm-cli.mjs` and `SHA256SUMS` to a GitHub Release. npm comes first because the update check reads the latest GitHub Release, so a release is announced only after its npm package exists. To re-run the workflow for an existing tag, use *Run workflow* on the Release action with that tag.
+
+**npm publishing.** The first publish uses an npm token: an automation or granular token with publish rights, saved as the repo secret `NPM_TOKEN`. Once the package exists, add a trusted publisher on its npmjs.org settings page (GitHub Actions, repo `hayellis/phm-cli`, workflow `release.yml`) and delete the secret. Without `NPM_TOKEN`, the workflow authenticates through trusted publishing (OIDC).
 
 Installing a release is covered in [Install](#install).
 

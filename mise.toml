@@ -29,6 +29,10 @@ run = "tsc -p tsconfig.json"
 description = "Run the CLI from source (e.g. mise run dev -- login)"
 run = "tsx src/cli.ts"
 
+[tasks.bundle]
+description = "Bundle the CLI into one executable file, out/phm-cli.mjs (attached to releases)"
+run = "tsx scripts/bundle.ts"
+
 [tasks.typecheck]
 description = "Type-check without emitting"
 run = "tsc -p tsconfig.test.json"

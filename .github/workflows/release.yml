@@ -11,7 +11,7 @@ on:
 
 permissions:
   contents: write # create GitHub Releases and upload assets
-  packages: write # publish to GitHub Packages (npm.pkg.github.com)
+  id-token: write # npm trusted publishing (OIDC) and provenance
 
 jobs:
   release:
@@ -48,35 +48,42 @@ jobs:
       - name: Build
         run: mise run build
 
+      - name: Bundle
+        run: mise run bundle
+
       - name: Pack
         run: |
-          mkdir out
           pnpm pack --pack-destination out
           cd out
-          sha256sum *.tgz > SHA256SUMS
+          sha256sum *.tgz phm-cli.mjs > SHA256SUMS
           cat SHA256SUMS
+
+      # npm before the GitHub Release: the update check reads the latest release, so a release
+      # only becomes "latest" once its npm package exists too.
+      - name: Publish to npmjs.org
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          name="$(node -p 'require("./package.json").name')"
+          if npm view "$name@${TAG#v}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "$name@${TAG#v} is already on npmjs.org; skipping"
+            exit 0
+          fi
+          if [ -n "$NPM_TOKEN" ]; then
+            # npm expands ${NPM_TOKEN} itself, so the token never lands in the file.
+            echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$RUNNER_TEMP/.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+          fi
+          # Without NPM_TOKEN, npm authenticates through trusted publishing (OIDC).
+          npm publish ./out/*.tgz  # ./ so npm reads a path, not GitHub shorthand
 
       - name: Create or update release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          assets=(out/*.tgz out/phm-cli.mjs out/SHA256SUMS)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/* --clobber
+            gh release upload "$TAG" "${assets[@]}" --clobber
           else
-            gh release create "$TAG" out/* --title "$TAG" --generate-notes --verify-tag
-          fi
-
-      - name: Publish to GitHub Packages
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # npm expands ${NODE_AUTH_TOKEN} itself, so the token never lands in the file.
-          printf '%s\n' '@hayellis:registry=https://npm.pkg.github.com' \
-            '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$RUNNER_TEMP/.npmrc"
-          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
-          name="$(node -p 'require("./package.json").name')"
-          if npm view "$name@${TAG#v}" version >/dev/null 2>&1; then
-            echo "$name@${TAG#v} is already published; skipping"
-          else
-            npm publish ./out/*.tgz  # ./ so npm reads a path, not GitHub shorthand
+            gh release create "$TAG" "${assets[@]}" --title "$TAG" --generate-notes --verify-tag
           fi

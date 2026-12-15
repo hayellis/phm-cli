@@ -18,7 +18,7 @@ import { shareTransactionCommand, shareTransactionsCommand } from "./commands/sh
 import { residentCommand, residentsCommand } from "./commands/residents.js";
 import { updateCommand } from "./commands/update.js";
 import { defaultConfigDir } from "./config.js";
-import { checkForUpdates } from "./update.js";
+import { WORKER_ENV, checkForUpdates, refreshCache } from "./update.js";
 import { PhmApiError } from "./api/client.js";
 import { PhmAuthError } from "./auth/errors.js";
 
@@ -56,6 +56,13 @@ const program = new Command("phm-cli")
   .addCommand(invoicesCommand())
   .addCommand(invoiceCommand())
   .addCommand(updateCommand());
+
+// The detached update-check process (see spawnBackgroundCheck) refreshes the cache and exits.
+const workerConfigDir = process.env[WORKER_ENV];
+if (workerConfigDir) {
+  await refreshCache(workerConfigDir).catch(() => undefined);
+  process.exit(0);
+}
 
 // Notice from the last check (at most daily, in the background); never fails the command.
 // Skipped for `update`, which checks itself.

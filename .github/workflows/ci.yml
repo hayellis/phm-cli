@@ -38,5 +38,10 @@ jobs:
       - name: Build
         run: mise run build
 
+      - name: Bundle
+        run: mise run bundle
+
       - name: Smoke test
-        run: node dist/cli.js --help
+        run: |
+          node dist/cli.js --help
+          out/phm-cli.mjs --version
