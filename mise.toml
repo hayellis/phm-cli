@@ -41,6 +41,10 @@ run = "vitest run"
 description = "Serve a local webpage for exploring the data model with live, read-only data (e.g. mise run explore -- --port 8080)"
 run = "tsx scripts/explore.ts"
 
+[tasks.bump]
+description = "Bump the version, commit and tag it (e.g. mise run bump -- minor --push; --dry-run to preview)"
+run = "tsx scripts/bump.ts"
+
 [tasks.login]
 description = "Log in to PHM Digital with credentials from 1Password"
 secrets = ["PHM_EMAIL", "PHM_PASSWORD"]
