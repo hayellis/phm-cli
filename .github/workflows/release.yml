@@ -78,5 +78,5 @@ jobs:
           if npm view "$name@${TAG#v}" version >/dev/null 2>&1; then
             echo "$name@${TAG#v} is already published; skipping"
           else
-            npm publish out/*.tgz
+            npm publish ./out/*.tgz  # ./ so npm reads a path, not GitHub shorthand
           fi
