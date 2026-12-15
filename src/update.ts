@@ -114,12 +114,23 @@ export function updateChecksEnabled(env: NodeJS.ProcessEnv, isTTY: boolean): boo
   return !["1", "true"].includes((env.PHM_NO_UPDATE_CHECK ?? "").toLowerCase());
 }
 
+export type InstallKind = "mise" | "npm" | "source";
+
+/** The mise tool id for installing phm-cli with mise's npm backend. */
+export const MISE_TOOL = `npm:${PACKAGE_NAME}`;
+/** mise's install directory name for MISE_TOOL (…/mise/installs/<this>/<version>). */
+const MISE_INSTALL_DIR = "npm-hayellis-phm-cli";
+
 /**
- * True when this file runs from an npm-installed copy of the package (as opposed to a source checkout),
- * i.e. when `npm install -g` is the right way to update it.
+ * How this copy was installed, from the path of a module inside it: mise's npm backend
+ * (…/installs/npm-hayellis-phm-cli/<version>/…), npm install -g (…/node_modules/@hayellis/phm-cli/…),
+ * or a source checkout. Decides how `phm-cli update` updates it.
  */
-export function isPackageInstall(modulePath: string): boolean {
-  return modulePath.split(path.sep).join("/").includes(`/node_modules/${PACKAGE_NAME}/`);
+export function installKind(modulePath: string): InstallKind {
+  const p = modulePath.split(path.sep).join("/");
+  if (p.includes(`/installs/${MISE_INSTALL_DIR}/`)) return "mise";
+  if (p.includes(`/node_modules/${PACKAGE_NAME}/`)) return "npm";
+  return "source";
 }
 
 export const selfPath = () => fileURLToPath(import.meta.url);

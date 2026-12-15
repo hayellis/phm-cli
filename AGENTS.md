@@ -5,6 +5,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 ## Stack
 
 - Node 24 + pnpm 10, pinned in `mise.toml`; `node_modules/.bin` is on mise's PATH. Run things via `mise run <task>` (`install`, `build`, `dev`, `typecheck`, `test`) or `mise x -- <cmd>`.
+- Users install releases as a mise tool: `"npm:@hayellis/phm-cli" = { version = "latest", minimum_release_age = "0s" }` plus `node = "24"` in their global mise config, with the GitHub Packages token in `~/.npmrc` (see README "Install"). That copy lives in `…/mise/installs/npm-hayellis-phm-cli/<version>/`, which `installKind` in `src/update.ts` detects so `phm-cli update` runs `mise upgrade` instead of `npm install -g`.
 - TypeScript 7 (`tsc`), ESM (`"type": "module"`, NodeNext — relative imports use `.js` extensions).
 - `commander` (commands/options), `@inquirer/prompts` (interactive prompts), `node:util` `styleText` for colour.
 - `vitest` for tests, `tsx` for running from source.
@@ -27,7 +28,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `scripts/explore.ts`, `scripts/explore.html` | `mise run explore`: local data-model explorer (doc + diagram + live read-only API panel through the redacting proxy) |
 | `src/export/` | `phm-cli export`: `collect.ts` (`fetchAllPages`, `withRetry` on 429/5xx/timeouts, `mapPool` bounded concurrency) and `export.ts` (`LISTS`/`DETAILS`/`LOOKUPS` specs, `runExport` → manifest). Add new entities to those specs |
 | `src/fs.ts` | `writePrivate` (0600 files, 0700 dirs) and `readIfExists`, shared by the token store and the export |
-| `src/update.ts`, `src/updateWorker.ts`, `src/commands/update.ts` | Update check: `npm view` against GitHub Packages (user's ~/.npmrc token), cached daily in `update-check.json` by a detached worker, notice on stderr (TTY only, not in CI, `PHM_NO_UPDATE_CHECK`); `phm-cli update` runs `npm install -g`. Versions are validated as strict semver before reaching npm. Keep `src/version.ts` equal to package.json (a test enforces it) |
+| `src/update.ts`, `src/updateWorker.ts`, `src/commands/update.ts` | Update check: `npm view` against GitHub Packages (user's ~/.npmrc token), cached daily in `update-check.json` by a detached worker, notice on stderr (TTY only, not in CI, `PHM_NO_UPDATE_CHECK`); `phm-cli update` runs `mise upgrade npm:@hayellis/phm-cli` or `npm install -g`, depending on `installKind`. Versions are validated as strict semver before reaching npm. Keep `src/version.ts` equal to package.json (a test enforces it) |
 | `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
 | `.github/workflows/` | `ci.yml` (typecheck/test/build on push to master and PRs) and `release.yml` (on `v*` tag: verify tag = package.json version, `pnpm pack` + SHA256SUMS onto a GitHub Release, `npm publish` of `@hayellis/phm-cli` to GitHub Packages). CI uses `MISE_ENABLE_TOOLS=node,pnpm` so fnox/1Password isn't needed |

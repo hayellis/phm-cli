@@ -2,7 +2,46 @@
 
 TypeScript command-line client for the [PHM Digital](https://phmdigital.se) platform. Port of the C# `phm` tool in `../phm-tools`.
 
-## Setup
+## Install
+
+Releases are published to GitHub Packages as `@hayellis/phm-cli`, which needs Node 24 or newer.
+
+**1. Registry access (once).** GitHub Packages needs a token with `read:packages`, even for public packages. Run this in a terminal to add the scope:
+
+```bash
+gh auth refresh -h github.com -s read:packages
+```
+
+Put this in `~/.npmrc`, keeping `${GH_NPM_TOKEN}` as written. npm and mise fill it in from the environment, so the file never contains the token:
+
+```ini
+@hayellis:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GH_NPM_TOKEN}
+```
+
+and export the token from your shell profile (e.g. `~/.zshrc`):
+
+```bash
+export GH_NPM_TOKEN="$(gh auth token 2>/dev/null)"
+```
+
+**2a. Install as a mise tool (recommended).** Add phm-cli to your global mise config (`~/.config/mise/config.toml`):
+
+```toml
+[tools]
+node = "24"  # phm-cli runs on node; mise doesn't add it for you
+"npm:@hayellis/phm-cli" = { version = "latest", minimum_release_age = "0s" }
+```
+
+Then run `mise install`. `minimum_release_age = "0s"` lets you get a release on the day it's published; by default mise waits 24 hours before using a new release. To pin a version, use `version = "0.2.0"` instead of `latest`. To update, run `phm-cli update`, which runs `mise upgrade npm:@hayellis/phm-cli` for a mise install, or run that command yourself.
+
+**2b. Or install with npm:**
+
+```bash
+npm install -g @hayellis/phm-cli
+```
+
+## Development setup
 
 Tools (Node 24, pnpm 10, [fnox](https://fnox.jdx.dev)) are managed with [mise](https://mise.jdx.dev):
 
@@ -40,9 +79,9 @@ Shows the cached login: when the access and refresh tokens expire (UTC), how muc
 
 ### `phm-cli update`
 
-Installs the latest release from GitHub Packages (`npm install -g @hayellis/phm-cli@<latest>`). `--check` only reports, and exits with 1 when an update is available. A source checkout isn't updated; use `git pull` there.
+Installs the latest release from GitHub Packages. It uses `mise upgrade npm:@hayellis/phm-cli` for a mise install and `npm install -g @hayellis/phm-cli@<latest>` otherwise. `--check` only reports, and exits with 1 when an update is available. A source checkout isn't updated; use `git pull` there.
 
-Otherwise, phm-cli checks for a new version at most once a day. The check runs in a background process and doesn't slow commands down, and the result is cached in `~/.config/phm-digital/update-check.json`. When a newer version exists, commands print a one-line notice on stderr. The check is skipped when stderr isn't a terminal, when `CI` is set, or with `PHM_NO_UPDATE_CHECK=1`. Both the check and the update use the GitHub Packages token in `~/.npmrc` (see [Releasing](#releasing)).
+Otherwise, phm-cli checks for a new version at most once a day. The check runs in a background process and doesn't slow commands down, and the result is cached in `~/.config/phm-digital/update-check.json`. When a newer version exists, commands print a one-line notice on stderr. The check is skipped when stderr isn't a terminal, when `CI` is set, or with `PHM_NO_UPDATE_CHECK=1`. Both the check and the update use the GitHub Packages token in `~/.npmrc` (see [Install](#install)).
 
 ### `phm-cli api <path>`
 
@@ -214,24 +253,7 @@ mise run bump -- minor --push      # or patch, major, or an explicit 0.2.0
 
 The release workflow checks that the tag matches `package.json` and runs the checks. It then attaches `hayellis-phm-cli-<version>.tgz` and `SHA256SUMS` to a GitHub Release and publishes `@hayellis/phm-cli` to GitHub Packages. A version that is already published is skipped. To re-run it for an existing tag, use *Run workflow* on the Release action with that tag.
 
-To install from GitHub Packages, you need a GitHub token with `read:packages`, even for public packages. Add the scope once with `gh auth refresh -h github.com -s read:packages`, run in a terminal. Then put this in `~/.npmrc`, keeping `${GH_NPM_TOKEN}` as written. npm reads the token from the environment, so the file never contains it:
-
-```ini
-@hayellis:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GH_NPM_TOKEN}
-```
-
-and export the token from your shell profile (e.g. `~/.zshrc`):
-
-```bash
-export GH_NPM_TOKEN="$(gh auth token 2>/dev/null)"
-```
-
-Then install it:
-
-```bash
-npm install -g @hayellis/phm-cli
-```
+Installing a release is covered in [Install](#install).
 
 ## Troubleshooting
 
