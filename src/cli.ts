@@ -16,6 +16,9 @@ import { ownerTransferCommand, ownerTransfersCommand } from "./commands/ownerTra
 import { serviceOrderCommand, serviceOrdersCommand } from "./commands/serviceOrders.js";
 import { shareTransactionCommand, shareTransactionsCommand } from "./commands/shareTransactions.js";
 import { residentCommand, residentsCommand } from "./commands/residents.js";
+import { updateCommand } from "./commands/update.js";
+import { defaultConfigDir } from "./config.js";
+import { checkForUpdates } from "./update.js";
 import { PhmApiError } from "./api/client.js";
 import { PhmAuthError } from "./auth/errors.js";
 
@@ -51,7 +54,14 @@ const program = new Command("phm-cli")
   .addCommand(serviceOrdersCommand())
   .addCommand(serviceOrderCommand())
   .addCommand(invoicesCommand())
-  .addCommand(invoiceCommand());
+  .addCommand(invoiceCommand())
+  .addCommand(updateCommand());
+
+// Notice from the last check (at most daily, in the background); never fails the command.
+// Skipped for `update`, which checks itself.
+if (process.argv[2] !== "update") {
+  await checkForUpdates({ current: VERSION, configDir: defaultConfigDir() }).catch(() => undefined);
+}
 
 try {
   await program.parseAsync();
