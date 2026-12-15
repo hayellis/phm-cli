@@ -1,4 +1,5 @@
 import { PhmClient } from "./api/client.js";
+import { PhmAuthError } from "./auth/errors.js";
 import { TokenRefresher } from "./auth/tokenRefresher.js";
 import { TokenStore } from "./auth/tokenStore.js";
 import { type PhmOptions, loadOptions } from "./config.js";
@@ -23,9 +24,11 @@ export function createContext(options: PhmOptions = loadOptions()): PhmContext {
   return { options, store, http, refresher, client: new PhmClient(http, refresher) };
 }
 
-/** --condo flag, then $PHM_CONDOMINIUM_ID, then the condominium chosen at login, then 1234. */
+/** --condo flag, then $PHM_CONDOMINIUM_ID, then the condominium chosen at login. */
 export async function resolveCondominiumId(ctx: PhmContext, flag?: number): Promise<number> {
   if (flag !== undefined) return flag;
   if (ctx.options.envCondominiumId !== undefined) return ctx.options.envCondominiumId;
-  return (await ctx.store.getTokens())?.condominiumId ?? ctx.options.defaultCondominiumId;
+  const fromLogin = (await ctx.store.getTokens())?.condominiumId;
+  if (fromLogin != null) return fromLogin;
+  throw new PhmAuthError("No condominium selected. Pass --condo <id>, set PHM_CONDOMINIUM_ID, or run 'phm-cli login'.");
 }

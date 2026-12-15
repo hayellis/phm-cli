@@ -46,7 +46,7 @@ export class LoginService {
   constructor(
     private readonly http: HttpClient,
     private readonly store: TokenStore,
-    private readonly options: Pick<PhmOptions, "identityClientId" | "defaultCondominiumId">,
+    private readonly options: Pick<PhmOptions, "identityClientId" | "envCondominiumId">,
   ) {}
 
   async login(params: LoginParams): Promise<LoginResult> {
@@ -102,8 +102,8 @@ export class LoginService {
     const condominiums = organizations.filter((o) => o.type === "CONDOMINIUM");
     const selected =
       condominiumId ??
-      (condominiums.some((c) => c.id === this.options.defaultCondominiumId)
-        ? this.options.defaultCondominiumId
+      (condominiums.some((c) => c.id === this.options.envCondominiumId)
+        ? this.options.envCondominiumId!
         : (condominiums[0]?.id ?? null));
 
     const tokens = await this.exchangeCode(authorizationCode(session)!, selected);

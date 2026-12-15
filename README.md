@@ -29,7 +29,7 @@ Logs in with email/password; if the identity service asks for it, prompts for th
 | `-p, --password <password>` | Password (default `$PHM_PASSWORD`, otherwise prompted, masked) |
 | `--otp <code>` | One-time code, if already known |
 | `--no-remember-device` | Don't remember this device |
-| `-c, --condo <id>` | Condominium to select (default: `$PHM_CONDOMINIUM_ID`/1234 if you have access, else your first) |
+| `-c, --condo <id>` | Condominium to select (default: `$PHM_CONDOMINIUM_ID` if you have access, else your first) |
 | `--code <codeOrUrl>` | Exchange a verification code or full verification URL instead of logging in |
 
 Tokens are cached in `~/.config/phm-digital/tokens.json` (or `$XDG_CONFIG_HOME/phm-digital/`), chmod 600 — the same file and format as the C# `phm` tool, so the two share a login.
@@ -110,7 +110,7 @@ For co-owned apartments, an invoice is addressed to one owner's contact. So `--c
 | Variable | Purpose |
 |---|---|
 | `PHM_EMAIL` / `PHM_PASSWORD` | Login credentials |
-| `PHM_CONDOMINIUM_ID` | Default condominium: overrides the one chosen at login for `{condo}`; falls back to `1234` |
+| `PHM_CONDOMINIUM_ID` | Default condominium: overrides the one chosen at login for `{condo}` |
 | `PHM_ACCESS_TOKEN` / `PHM_REFRESH_TOKEN` | Tokens to use when no login is cached (instead of `phm-cli login`) |
 | `PHM_VERBOSE=1` | Log each HTTP request (method, path, status, ms) to stderr; `PHM_LOGIN_VERBOSE=1` also works |
 | `PHM_BASE_URL` | Override the API host (default `https://phmdigital.se`) |
@@ -136,7 +136,7 @@ By default it also fetches the per-record details the lists leave out:
 - owner-transfer buyers
 - members' portal accounts
 
-For condominium 1234 that's about 4,500 requests and a few minutes. `--lists-only` skips the details, and `--concurrency <n>` (default 4, max 8) sets how many run in parallel.
+For a condominium of about 200 apartments that's about 4,500 requests and a few minutes. `--lists-only` skips the details, and `--concurrency <n>` (default 4, max 8) sets how many run in parallel.
 
 `manifest.json` records the condominium, the time, the counts per file (and the API's totals), whether the data is redacted, and any detail requests that failed. Failed details don't stop the export; the command then exits with 1.
 
@@ -149,7 +149,7 @@ For condominium 1234 that's about 4,500 requests and a few minutes. `--lists-onl
 
 ```bash
 mise run explore                          # http://127.0.0.1:4173
-mise run explore -- --port 8080 --condo 1234
+mise run explore -- --port 8080 --condo <id>
 ```
 
 This starts a local web page for browsing [docs/data-model.md](docs/data-model.md): the diagram, plus one page per entity. Most entities also have a **live data** panel that sends read-only GET requests through your cached login. In the results, ID fields link to the record they point to, following the data model's links. For example, `rentalObject.id` opens the object, `contractHolderId` opens the holder, and a contract ID lists its invoices.

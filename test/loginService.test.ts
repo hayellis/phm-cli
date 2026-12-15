@@ -18,7 +18,7 @@ describe("LoginService", () => {
     mock = mockFetch();
     store = new TokenStore(dir);
     const http = new HttpClient({ baseUrl: "https://phmdigital.se", fetch: mock.fetch });
-    service = new LoginService(http, store, { identityClientId: IDENTITY_CLIENT_ID, defaultCondominiumId: 1234 });
+    service = new LoginService(http, store, { identityClientId: IDENTITY_CLIENT_ID, envCondominiumId: 1234 });
   });
   afterEach(() => cleanup());
 

@@ -3,7 +3,7 @@
 // docs/data-model.md, plus a read-only "live data" panel that calls the API with your cached login.
 //
 //   mise run explore                 # http://127.0.0.1:4173
-//   mise run explore -- --port 8080 --condo 1234
+//   mise run explore -- --port 8080 --condo <id>
 //
 // Only GET requests under /api/condominium/{condo}/ are proxied, the server listens on 127.0.0.1
 // only, and personal identity numbers and door codes are redacted before anything reaches the page.

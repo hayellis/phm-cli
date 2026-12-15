@@ -36,7 +36,7 @@ export function parseFieldValue(value: string): unknown {
   return value;
 }
 
-/** `condominium/{condo}/board` -> `/api/condominium/1234/board`; paths starting with `/` are kept as-is. */
+/** `condominium/{condo}/board` -> `/api/condominium/{id}/board`; paths starting with `/` are kept as-is. */
 export function expandPath(path: string, condominiumId: number): string {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(path)) {
     throw new InvalidArgumentError(`Pass an API path, not a URL (e.g. 'condominium/{condo}/board'), got '${path}'.`);

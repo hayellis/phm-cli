@@ -4,7 +4,7 @@ How PHM Digital's board API models apartments, contracts, people, invoices and a
 
 - **UI recordings.** Two REA passive recordings of the board app (`https://phmdigital.se/board`) while a board member clicked through it. They captured 109 + 317 requests: URLs, query parameters and response *structure* (field names and types, no values). The first covered residents, objects, invoices and owner transfers. The second covered customer and supplier invoices, service orders, cases, tasks, inspections and the maintenance calendar.
 - **Static code search.** A text search of the board app's JavaScript (179 files) for endpoint paths. REA's own parser couldn't read these files.
-- **Cross-checks.** Read-only `phm-cli api` calls against condominium 1234, joining IDs across endpoints. The counts below come from these.
+- **Cross-checks.** Read-only `phm-cli api` calls against one sample condominium, joining IDs across endpoints. The counts below come from these.
 
 Confidence labels: **confirmed** means the IDs were joined in real data; **observed** means the UI makes the call or the field exists, but it wasn't joined; **unknown** means not established.
 
@@ -48,7 +48,7 @@ erDiagram
 ## Entities
 
 ### Rental object (`v2/objects`, `v2/objects/{id}`)
-An apartment, parking space or other space, i.e. the thing a contract is for. Condominium 1234 has 200: 96 Bostadsrätt, 36 Hyresrätter, 68 Parkering.
+An apartment, parking space or other space, i.e. the thing a contract is for. The sample condominium has 200: 96 Bostadsrätt, 36 Hyresrätter, 68 Parkering.
 
 - **Fields:** `id`, `externalId`, `erpId`, `objectTypeName`/`Code`, `apartmentTypeName`/`Code` (e.g. "3 RoK brf"), `apartmentNo`, `governmentApartmentNo`, `apartmentIdentityNumber`, `address{address1,zip,city}`, `size` (0 for parking), `share`, `shareCostCapital`, `shareCostExCapital`, `rentYear` (the **yearly** rent, i.e. 12 × the monthly total, not a year), `transferFee`, `balanceFund`, `extraFee`, `distrained`, `availableFrom`.
 - **Detail only:** `rentalBuilding` (building: `id`, `erpId`, `address`, block/estate/area codes) and `rentalObjectRents[]` (rent components).
@@ -81,7 +81,7 @@ The agreement for one object. Fields: `id`, `externalId`, `contractType` (e.g. `
 - **Observed:** comments are attached by `comments?filter=contractHolderId eq {id}`.
 
 ### Contact (`v2/contacts/{id}`)
-A person or company in the ledger, i.e. the holder's identity. Condominium 1234 has 218: 215 `PRIVATE`, 3 `COMPANY` (`v2/contact-types` lists those two).
+A person or company in the ledger, i.e. the holder's identity. The sample condominium has 218: 215 `PRIVATE`, 3 `COMPANY` (`v2/contact-types` lists those two).
 
 - **Confirmed:** `externalId` is the contact's own number (unique, 218 of 218). `customerNumber` and `erpId` are the same for every contact, so they identify the association's account, not the person.
 - **List:** `v2/contacts` accepts `ilike` filters on `name`, `email`, `phone`, `mobilePhone`, `externalId` and `ssn`, and `eq` on `type` and `isActive`.
@@ -103,7 +103,7 @@ A rent or fee invoice for one contract.
 - **Observed:** the board UI filters a holder's invoices with `rentalContractId` *and* `contact.id`. So it shows no invoices for co-owners who aren't the addressee. That's why `phm-cli invoices --resident` filters on the contract only.
 
 ### Member (`residents`; portal account at `members/{orgUserId}`)
-The association's **member register**. It's separate from the contract ledger; "residents" in the URL means members here, not contract holders. Condominium 1234 has 191 members.
+The association's **member register**. It's separate from the contract ledger; "residents" in the URL means members here, not contract holders. The sample condominium has 191 members.
 
 - **Fields:** `id`, `name`, `email`, `phone`, `organizationNo`, `apartmentsInfo` (the list is sorted by this), `orgUserId` and `orgUser` (portal login), `rentalContactId`, `rentalContactExternalId`.
 - **Confirmed:** for private members, `organizationNo` holds the **personal identity number** (all 100 set values checked). It's a plain field, not flagged like `ssn`, so it must never be printed.
@@ -134,7 +134,7 @@ Property-maintenance objects (project type "Fastighetsskötsel"), grouped by str
 - **Observed:** related endpoints include `so/projects`, `so/condominium-projects`, `so/objects-group` and `so/reports/*`. Reports are made with a POST taking `type`, `format`, `fromDate`, `toDate` and optionally `mode` and `isCompareToLastYear`. The result is fetched later from `me/async-tasks/{id}`.
 
 ### Service order (`so/service-orders`, `so/service-orders/{id}`)
-A maintenance or repair request on a service object. Condominium 1234 has 366, all of type `SERVICE_ORDER`: 361 `COMPLETED` and 5 `ONGOING`.
+A maintenance or repair request on a service object. The sample condominium has 366, all of type `SERVICE_ORDER`: 361 `COMPLETED` and 5 `ONGOING`.
 
 - **Values:**
   - Statuses: `NEW`, `ONGOING`, `PAUSED`, `COMPLETED`, `CANCELED`. These are the keys of `so/service-orders/status-summary`.
@@ -153,7 +153,7 @@ A maintenance or repair request on a service object. Condominium 1234 has 366, a
 - **Observed:** `apartmentExternalId` was empty on every order.
 
 ### Share transaction (`v2/share-transactions`, `v2/share-transactions/{id}`)
-**The association's ownership register.** It records every change of ownership of a bostadsrätt, including those made before PHM. Condominium 1234 has 121 back to at least 2021, of which 4 are inheritances. It's the source of truth for who owns what. Owner transfers below only cover sales handled in the portal.
+**The association's ownership register.** It records every change of ownership of a bostadsrätt, including those made before PHM. The sample condominium has 121 back to at least 2021, of which 4 are inheritances. It's the source of truth for who owns what. Owner transfers below only cover sales handled in the portal.
 
 - **Fields:** `id`, `externalId` (transaction number), `contractDate`, `accessionDate`, `purchasePrice`, `isHeritage` (inheritance or division of property rather than a sale), `rentalObject{id, apartmentNo, …}`, `buyerRentalContract`, `sellerRentalContract` (null for the first registered owner), and `contacts[]`.
 - **Parties:** each entry in `contacts[]` is `{type: BUYER|SELLER, share, contact{id, name, ssn, zip, city}}`.
@@ -170,7 +170,7 @@ A maintenance or repair request on a service object. Condominium 1234 has 366, a
 - **Observed:** the object page in the UI loads this as `v2/share-transactions?filter=rentalObject.id eq {id}`, ordered by `contractDate desc`. The UI also has a `/report-share-transactions` report.
 
 ### Owner transfer (`owner-transfers`, `owner-transfers/{id}`)
-A sale of a Bostadsrätt **handled in the PHM portal**: broker, debt check, signing and approval. PHM holds no older or initial transfers (confirmed by a board member), so most owners have no owner transfer. Use share transactions for the history. Condominium 1234 has 22: 15 `REGISTERED` and 7 `CANCELLED`, from 2025-01 to 2026-10.
+A sale of a Bostadsrätt **handled in the PHM portal**: broker, debt check, signing and approval. PHM holds no older or initial transfers (confirmed by a board member), so most owners have no owner transfer. Use share transactions for the history. The sample condominium has 22: 15 `REGISTERED` and 7 `CANCELLED`, from 2025-01 to 2026-10.
 
 - **Confirmed:**
   - 21 of the 22 have a `rentalObjectId`, and 15 have a `caseId`.
@@ -230,4 +230,4 @@ The second recording reached these areas. Their structures were captured but the
 
 - **Recording:** it started when REA attached, so earlier activity is missing. Response bodies were recorded as structure only.
 - **Static analysis:** REA parsed the app code without running it. It failed on most files (176 of 179 didn't parse, and the main file ran out of memory), so the endpoint list above comes from a text search of the JavaScript and may be incomplete.
-- **Scope:** the counts cover condominium 1234 on 2026-12-11. The relationships should hold elsewhere, but the counts won't.
+- **Scope:** the counts cover the sample condominium on 2026-12-11. The relationships should hold elsewhere, but the counts won't.

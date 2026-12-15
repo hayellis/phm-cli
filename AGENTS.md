@@ -14,13 +14,13 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | Path | Purpose |
 |---|---|
 | `src/cli.ts` | Entry point; registers commands, maps errors to exit codes |
-| `src/config.ts` | `loadOptions()` from env + constants (base URL, identity client id, default condo 1234) |
+| `src/config.ts` | `loadOptions()` from env + constants (base URL, identity client id) |
 | `src/http.ts` | `HttpClient` fetch wrapper (base URL, `Accept-Language: se`, manual cookie jar, timeouts, verbose log) + IPv4-first DNS |
 | `src/auth/` | `LoginService` (OTP session flow → `/api/token`), `TokenStore` (tokens.json + trusted-device, env seed tokens), `TokenRefresher` (refresh 60s before expiry via `/api/token/refresh`, one shared in-flight refresh), models |
 | `src/api/client.ts` | `PhmClient`: authenticated requests; on 401 forces one refresh and retries once. `json`/`get` throw `PhmApiError` on non-2xx; `withQuery` builds repeated query params |
 | `src/api/query.ts` | PHM query builders (port of C# PhmQuery): `searchFilter` (ilike, escaped), `facetFilter` (CSV → or-filter, rejects ` or `), `dateFilter` (strict yyyy-mm-dd), `eqFilter`, `paging`, `order` |
 | `src/api/condominium.ts`, `src/api/models.ts` | Typed endpoint functions over `PhmClient`; response types for every entity in `docs/data-model.md` (unconfirmed links noted in comments) |
-| `src/context.ts` | `createContext()` wires options → store → http → refresher → client; `resolveCondominiumId` (flag, env, login choice, 1234) |
+| `src/context.ts` | `createContext()` wires options → store → http → refresher → client; `resolveCondominiumId` (flag, env, login choice; errors if none) |
 | `src/commands/` | One file per command, exporting a `Command` factory (`login`, `status`, `api`, `export`, `addresses`, `objects`/`object`, `residents`/`resident`, `members`/`member`, `contacts`/`contact`, `share-transactions`/`share-transaction`, `owner-transfers`/`owner-transfer`, `service-orders`/`service-order`, `invoices`/`invoice`); data commands use `dataCommand()`/`dataContext()` from `shared.ts` |
 | `src/redact.ts`, `src/api/paths.ts` | `redactSensitive` (blanks identity numbers and door codes at any depth) and `isAllowedApiPath` (condominium-relative GET paths only) |
 | `scripts/explore.ts`, `scripts/explore.html` | `mise run explore`: local data-model explorer (doc + diagram + live read-only API panel through the redacting proxy) |
