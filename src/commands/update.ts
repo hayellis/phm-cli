@@ -7,19 +7,17 @@ import {
   PACKAGE_NAME,
   compareVersions,
   fetchLatestVersion,
-  isPackageInstall,
+  MISE_TOOL,
+  installKind,
   npmBin,
   registryArgs,
   selfPath,
   writeCache,
 } from "../update.js";
 
-function npmInstall(version: string): Promise<number> {
+function runInherit(cmd: string, args: string[]): Promise<number> {
   return new Promise((resolve, reject) => {
-    const child = spawn(npmBin, ["install", "--global", `${PACKAGE_NAME}@${version}`, ...registryArgs], {
-      stdio: "inherit",
-      shell: process.platform === "win32",
-    });
+    const child = spawn(cmd, args, { stdio: "inherit", shell: process.platform === "win32" });
     child.on("error", reject);
     child.on("exit", (code) => resolve(code ?? 1));
   });
@@ -27,7 +25,7 @@ function npmInstall(version: string): Promise<number> {
 
 export function updateCommand(): Command {
   return new Command("update")
-    .description(`Check for a newer phm-cli and install it (npm install -g ${PACKAGE_NAME}).`)
+    .description("Check for a newer phm-cli and install it (mise upgrade or npm install -g, matching how it was installed).")
     .option("--check", "only report whether an update is available (exit 1 if there is one)")
     .action(async (flags: { check?: boolean }) => {
       let latest: string;
@@ -50,13 +48,20 @@ export function updateCommand(): Command {
         process.exitCode = 1;
         return;
       }
-      if (!isPackageInstall(selfPath())) {
+      const kind = installKind(selfPath());
+      if (kind === "source") {
         console.log(styleText("yellow", "This phm-cli runs from a source checkout; update it with git pull and mise run build."));
         process.exitCode = 1;
         return;
       }
-      const code = await npmInstall(latest);
-      if (code !== 0) throw new Error(`npm install exited with code ${code}.`);
-      console.log(styleText("green", `Updated to phm-cli ${latest}.`));
+      // A mise install lives in mise's installs dir; npm install -g would update a different copy.
+      const [cmd, args] =
+        kind === "mise"
+          ? ["mise", ["upgrade", MISE_TOOL]]
+          : [npmBin, ["install", "--global", `${PACKAGE_NAME}@${latest}`, ...registryArgs]];
+      console.log(`Running: ${cmd} ${args.join(" ")}`);
+      const code = await runInherit(cmd, args);
+      if (code !== 0) throw new Error(`${cmd} exited with code ${code}.`);
+      console.log(styleText("green", kind === "mise" ? "Done. Run 'phm-cli --version' to confirm." : `Updated to phm-cli ${latest}.`));
     });
 }

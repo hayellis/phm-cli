@@ -8,7 +8,7 @@ import {
   checkForUpdates,
   compareVersions,
   fetchLatestVersion,
-  isPackageInstall,
+  installKind,
   isStale,
   readCache,
   refreshCache,
@@ -120,10 +120,12 @@ describe("updateChecksEnabled", () => {
   });
 });
 
-describe("isPackageInstall", () => {
-  it("recognises an npm-installed copy", () => {
-    expect(isPackageInstall("/usr/lib/node_modules/@hayellis/phm-cli/dist/update.js")).toBe(true);
-    expect(isPackageInstall("/home/me/Projects/phm-cli/dist/update.js")).toBe(false);
+describe("installKind", () => {
+  it("tells mise, npm and source installs apart", () => {
+    expect(installKind("/home/me/.local/share/mise/installs/npm-hayellis-phm-cli/0.2.0/node_modules/@hayellis/phm-cli/dist/update.js")).toBe("mise");
+    expect(installKind("/usr/lib/node_modules/@hayellis/phm-cli/dist/update.js")).toBe("npm");
+    expect(installKind("/home/me/.local/share/mise/installs/node/24.24.0/lib/node_modules/@hayellis/phm-cli/dist/update.js")).toBe("npm");
+    expect(installKind("/home/me/Projects/phm-cli/dist/update.js")).toBe("source");
   });
 });
 
