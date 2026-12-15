@@ -28,6 +28,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 | `src/fs.ts` | `writePrivate` (0600 files, 0700 dirs) and `readIfExists`, shared by the token store and the export |
 | `src/output.ts` | `renderTable` (box table, ANSI-aware) and `formatUtc` for human output |
 | `test/` | Hermetic vitest tests with an injected mock `fetch` (`test/helpers.ts`) |
+| `.github/workflows/` | `ci.yml` (typecheck/test/build on push to master and PRs) and `release.yml` (on `v*` tag: verify tag = package.json version, `pnpm pack` + SHA256SUMS onto a GitHub Release). CI uses `MISE_ENABLE_TOOLS=node,pnpm` so fnox/1Password isn't needed |
 
 ## Conventions
 

@@ -192,6 +192,22 @@ mise run typecheck
 mise run test
 ```
 
+CI (`.github/workflows/ci.yml`) runs typecheck, test and build on every push to `master` and on pull requests.
+
+## Releasing
+
+Bump `version` in `package.json`, commit, then tag and push:
+
+```bash
+git tag v0.2.0 && git push origin master v0.2.0
+```
+
+The release workflow checks that the tag matches `package.json`, runs the checks, and attaches `phm-cli-<version>.tgz` and `SHA256SUMS` to a GitHub Release. To re-run it for an existing tag, use *Run workflow* on the Release action with that tag. Install a release with:
+
+```bash
+npm install -g https://github.com/hayellis/phm-cli/releases/download/v0.2.0/phm-cli-0.2.0.tgz
+```
+
 ## Troubleshooting
 
 **`op` fails with "connection reset" or "account is not signed in".** "connection reset" means `op` isn't the system package (see [Credentials from 1Password](#credentials-from-1password)). "account is not signed in" is what `op whoami` prints until another command has asked 1Password for approval; run `op vault list` once.
