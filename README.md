@@ -38,6 +38,12 @@ Tokens are cached in `~/.config/phm-digital/tokens.json` (or `$XDG_CONFIG_HOME/p
 
 Shows the cached login: when the access and refresh tokens expire (UTC), how much time each has left, and the selected condominium. Exits with 1 if no login is cached. Pass `--json` for machine-readable output.
 
+### `phm-cli update`
+
+Installs the latest release from GitHub Packages (`npm install -g @hayellis/phm-cli@<latest>`). `--check` only reports, and exits with 1 when an update is available. A source checkout isn't updated; use `git pull` there.
+
+Otherwise, phm-cli checks for a new version at most once a day. The check runs in a background process and doesn't slow commands down, and the result is cached in `~/.config/phm-digital/update-check.json`. When a newer version exists, commands print a one-line notice on stderr. The check is skipped when stderr isn't a terminal, when `CI` is set, or with `PHM_NO_UPDATE_CHECK=1`. Both the check and the update use the GitHub Packages token in `~/.npmrc` (see [Releasing](#releasing)).
+
 ### `phm-cli api <path>`
 
 Makes an authenticated request and prints the response, with JSON pretty-printed. The access token is renewed automatically when it's about to expire, and a request that gets a 401 is retried once with a renewed token. Exits with 1 on a non-2xx status.
@@ -114,6 +120,7 @@ For co-owned apartments, an invoice is addressed to one owner's contact. So `--c
 | `PHM_ACCESS_TOKEN` / `PHM_REFRESH_TOKEN` | Tokens to use when no login is cached (instead of `phm-cli login`) |
 | `PHM_VERBOSE=1` | Log each HTTP request (method, path, status, ms) to stderr; `PHM_LOGIN_VERBOSE=1` also works |
 | `PHM_BASE_URL` | Override the API host (default `https://phmdigital.se`) |
+| `PHM_NO_UPDATE_CHECK=1` | Turn off the daily check for a new phm-cli version |
 
 ## Exporting all data
 
@@ -204,11 +211,17 @@ git tag v0.2.0 && git push origin master v0.2.0
 
 The release workflow checks that the tag matches `package.json` and runs the checks. It then attaches `hayellis-phm-cli-<version>.tgz` and `SHA256SUMS` to a GitHub Release and publishes `@hayellis/phm-cli` to GitHub Packages. A version that is already published is skipped. To re-run it for an existing tag, use *Run workflow* on the Release action with that tag.
 
-To install from GitHub Packages, you need a GitHub token with `read:packages`, even for public packages (`gh auth refresh -s read:packages`, then `gh auth token`). Put this in `~/.npmrc`:
+To install from GitHub Packages, you need a GitHub token with `read:packages`, even for public packages. Add the scope once with `gh auth refresh -h github.com -s read:packages`, run in a terminal. Then put this in `~/.npmrc`, keeping `${GH_NPM_TOKEN}` as written. npm reads the token from the environment, so the file never contains it:
 
 ```ini
 @hayellis:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=<token>
+//npm.pkg.github.com/:_authToken=${GH_NPM_TOKEN}
+```
+
+and export the token from your shell profile (e.g. `~/.zshrc`):
+
+```bash
+export GH_NPM_TOKEN="$(gh auth token 2>/dev/null)"
 ```
 
 Then install it:
