@@ -9,12 +9,13 @@ import {
   compareVersions,
   fetchLatestVersion,
   installKind,
+  updateCommandFor,
+  LATEST_RELEASE_API,
   isStale,
   readCache,
   refreshCache,
   updateChecksEnabled,
   updateNotice,
-  type RunFn,
 } from "../src/update.js";
 import { tempDir } from "./helpers.js";
 
@@ -44,24 +45,25 @@ describe("compareVersions", () => {
 });
 
 describe("fetchLatestVersion", () => {
-  const runReturning = (out: string): RunFn & { calls: string[][] } => {
-    const calls: string[][] = [];
-    const run = async (_cmd: string, args: string[]) => {
-      calls.push(args);
-      return out;
-    };
-    return Object.assign(run, { calls });
+  const fetchReturning = (status: number, body: unknown) => {
+    const urls: string[] = [];
+    const fn = (async (input: string | URL | Request) => {
+      urls.push(String(input));
+      return new Response(JSON.stringify(body), { status });
+    }) as typeof fetch;
+    return Object.assign(fn, { urls });
   };
 
-  it("asks npm for the package's version", async () => {
-    const run = runReturning('"0.2.0"\n');
-    await expect(fetchLatestVersion(run)).resolves.toBe("0.2.0");
-    expect(run.calls).toEqual([["view", PACKAGE_NAME, "version", "--json", "--@hayellis:registry=https://npm.pkg.github.com"]]);
+  it("reads the latest release tag from GitHub's public API", async () => {
+    const f = fetchReturning(200, { tag_name: "v0.3.0" });
+    await expect(fetchLatestVersion(f)).resolves.toBe("0.3.0");
+    expect(f.urls).toEqual([LATEST_RELEASE_API]);
   });
 
-  it("rejects output that isn't a plain version, so it never reaches npm install", async () => {
-    await expect(fetchLatestVersion(runReturning('"1.0.0 && rm -rf ~"'))).rejects.toThrow(/Unexpected version/);
-    await expect(fetchLatestVersion(runReturning("{}"))).rejects.toThrow(/Unexpected version/);
+  it("rejects HTTP errors and tags that aren't plain versions, so they never reach npm or mise", async () => {
+    await expect(fetchLatestVersion(fetchReturning(403, { message: "rate limited" }))).rejects.toThrow(/HTTP 403/);
+    await expect(fetchLatestVersion(fetchReturning(200, { tag_name: "v1.0.0 && rm -rf ~" }))).rejects.toThrow(/Unexpected/);
+    await expect(fetchLatestVersion(fetchReturning(200, {}))).rejects.toThrow(/Unexpected/);
   });
 });
 
@@ -72,13 +74,13 @@ describe("update cache", () => {
   afterEach(() => cleanup());
 
   it("records the latest version privately", async () => {
-    await refreshCache(dir, async () => '"0.3.0"', now);
+    await refreshCache(dir, (async () => new Response(JSON.stringify({ tag_name: "v0.3.0" }))) as typeof fetch, now);
     expect(await readCache(dir)).toEqual({ checkedAt: now.toISOString(), latest: "0.3.0" });
     if (process.platform !== "win32") expect((await stat(cacheFile(dir))).mode & 0o777).toBe(0o600);
   });
 
   it("records a failed check so it isn't retried on every run", async () => {
-    await refreshCache(dir, async () => { throw new Error("E401"); }, now);
+    await refreshCache(dir, (async () => { throw new Error("offline"); }) as typeof fetch, now);
     expect(await readCache(dir)).toEqual({ checkedAt: now.toISOString(), latest: null });
   });
 
@@ -120,12 +122,18 @@ describe("updateChecksEnabled", () => {
   });
 });
 
-describe("installKind", () => {
-  it("tells mise, npm and source installs apart", () => {
-    expect(installKind("/home/me/.local/share/mise/installs/npm-hayellis-phm-cli/0.2.0/node_modules/@hayellis/phm-cli/dist/update.js")).toBe("mise");
-    expect(installKind("/usr/lib/node_modules/@hayellis/phm-cli/dist/update.js")).toBe("npm");
-    expect(installKind("/home/me/.local/share/mise/installs/node/24.24.0/lib/node_modules/@hayellis/phm-cli/dist/update.js")).toBe("npm");
-    expect(installKind("/home/me/Projects/phm-cli/dist/update.js")).toBe("source");
+describe("installKind / updateCommandFor", () => {
+  const mise = "/home/me/.local/share/mise/installs";
+  it.each([
+    [`${mise}/npm-hayellis-phm-cli/0.2.0/node_modules/@hayellis/phm-cli/dist/update.js`, "mise-npm", ["mise", ["upgrade", "npm:@hayellis/phm-cli"]]],
+    [`${mise}/github-hayellis-phm-cli/0.3.0/phm-cli`, "mise-github", ["mise", ["upgrade", "github:hayellis/phm-cli"]]],
+    ["/usr/lib/node_modules/@hayellis/phm-cli/dist/update.js", "npm", [expect.stringMatching(/^npm/), ["install", "--global", "@hayellis/phm-cli@0.3.0"]]],
+    [`${mise}/node/24.24.0/lib/node_modules/@hayellis/phm-cli/dist/update.js`, "npm", [expect.stringMatching(/^npm/), ["install", "--global", "@hayellis/phm-cli@0.3.0"]]],
+    ["/home/me/Projects/phm-cli/dist/update.js", "other", null],
+    ["/home/me/Downloads/phm-cli.mjs", "other", null],
+  ])("%s is %s", (file, kind, command) => {
+    expect(installKind(file)).toBe(kind);
+    expect(updateCommandFor(installKind(file), "0.3.0")).toEqual(command);
   });
 });
 

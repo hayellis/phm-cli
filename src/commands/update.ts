@@ -4,14 +4,12 @@ import { styleText } from "node:util";
 import { defaultConfigDir } from "../config.js";
 import { VERSION } from "../version.js";
 import {
-  PACKAGE_NAME,
+  RELEASES_URL,
   compareVersions,
   fetchLatestVersion,
-  MISE_TOOL,
   installKind,
-  npmBin,
-  registryArgs,
   selfPath,
+  updateCommandFor,
   writeCache,
 } from "../update.js";
 
@@ -32,10 +30,7 @@ export function updateCommand(): Command {
       try {
         latest = await fetchLatestVersion();
       } catch (err) {
-        throw new Error(
-          `Could not look up the latest version of ${PACKAGE_NAME}: ${err instanceof Error ? err.message : String(err)}\n` +
-            "Is ~/.npmrc set up for GitHub Packages? See the README's \"Releasing\" section.",
-        );
+        throw new Error(`Could not look up the latest phm-cli release: ${err instanceof Error ? err.message : String(err)}`);
       }
       await writeCache(defaultConfigDir(), latest).catch(() => undefined);
 
@@ -49,19 +44,22 @@ export function updateCommand(): Command {
         return;
       }
       const kind = installKind(selfPath());
-      if (kind === "source") {
-        console.log(styleText("yellow", "This phm-cli runs from a source checkout; update it with git pull and mise run build."));
+      const command = updateCommandFor(kind, latest);
+      if (!command) {
+        console.log(
+          styleText(
+            "yellow",
+            `This phm-cli isn't installed with mise or npm. In a source checkout, run git pull and mise run build; otherwise download phm-cli.mjs from ${RELEASES_URL}/latest.`,
+          ),
+        );
         process.exitCode = 1;
         return;
       }
-      // A mise install lives in mise's installs dir; npm install -g would update a different copy.
-      const [cmd, args] =
-        kind === "mise"
-          ? ["mise", ["upgrade", MISE_TOOL]]
-          : [npmBin, ["install", "--global", `${PACKAGE_NAME}@${latest}`, ...registryArgs]];
+      // Each install kind has its own updater: npm install -g would not touch a mise install, and vice versa.
+      const [cmd, args] = command;
       console.log(`Running: ${cmd} ${args.join(" ")}`);
       const code = await runInherit(cmd, args);
       if (code !== 0) throw new Error(`${cmd} exited with code ${code}.`);
-      console.log(styleText("green", kind === "mise" ? "Done. Run 'phm-cli --version' to confirm." : `Updated to phm-cli ${latest}.`));
+      console.log(styleText("green", kind.startsWith("mise") ? "Done. Run 'phm-cli --version' to confirm." : `Updated to phm-cli ${latest}.`));
     });
 }
