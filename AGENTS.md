@@ -5,7 +5,7 @@ TypeScript CLI (`phm-cli`) for the PHM Digital REST API (https://phmdigital.se).
 ## Stack
 
 - Node 24 + pnpm 10, pinned in `mise.toml`; `node_modules/.bin` is on mise's PATH. Run things via `mise run <task>` (`install`, `build`, `bundle`, `dev`, `typecheck`, `test`, `bump`) or `mise x -- <cmd>`.
-- Releases go to npmjs.org (`@hayellis/phm-cli`, provenance; `NPM_TOKEN` secret for the first publish, then trusted publishing) and to GitHub Releases (`phm-cli.mjs`, an esbuild bundle from `scripts/bundle.ts`). No registry auth is needed to install. Users install with mise (`npm:@hayellis/phm-cli` or `github:hayellis/phm-cli` plus `node = "24"`; see README "Install") or `npm i -g`.
+- Releases go to npmjs.org (`@hayellis/phm-cli`, provenance; `NPM_TOKEN` secret for the first publish, then trusted publishing) and to GitHub Releases (`phm-cli.mjs`, an esbuild bundle from `scripts/bundle.ts`). No registry auth is needed to install. Users install with mise (`npm:@hayellis/phm-cli` with `allow_low_downloads = true`, since mise rejects new or rarely downloaded npm packages, or `github:hayellis/phm-cli`; plus `node = "24"`; see README "Install") or `npm i -g`.
 - TypeScript 7 (`tsc`), ESM (`"type": "module"`, NodeNext — relative imports use `.js` extensions).
 - `commander` (commands/options), `@inquirer/prompts` (interactive prompts), `node:util` `styleText` for colour.
 - `vitest` for tests, `tsx` for running from source.
