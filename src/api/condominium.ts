@@ -6,6 +6,8 @@ import type {
   ContractHolderSummary,
   InvoiceDetail,
   InvoiceItem,
+  Meeting,
+  MeetingDetail,
   Member,
   MemberDetail,
   Mortgage,
@@ -264,9 +266,9 @@ export interface ServiceOrderSearch {
   offset?: number;
 }
 
-/** `externalCreatedAt ge` needs a full timestamp; a bare date is rejected with HTTP 400. */
-function sinceFilter(date: string | undefined): QueryPairs {
-  const [pair] = dateFilter("externalCreatedAt", "ge", date);
+/** Datetime `ge` filters need a full timestamp; a bare date is rejected with HTTP 400. */
+function sinceFilter(field: string, date: string | undefined): QueryPairs {
+  const [pair] = dateFilter(field, "ge", date);
   return pair ? [["filter", `${pair[1]}T00:00:00Z`]] : [];
 }
 
@@ -285,7 +287,7 @@ export function searchServiceOrders(
     ),
     ...facetFilter("status", s.statuses),
     ...eqFilter("objectId", s.objectId),
-    ...sinceFilter(s.since),
+    ...sinceFilter("externalCreatedAt", s.since),
   ]);
 }
 
@@ -305,7 +307,7 @@ export function getServiceOrderStatusSummary(
   condominiumId: number,
   since?: string,
 ): Promise<ServiceOrderStatusSummary> {
-  return client.get(`${base(condominiumId)}/so/service-orders/status-summary`, sinceFilter(since));
+  return client.get(`${base(condominiumId)}/so/service-orders/status-summary`, sinceFilter("externalCreatedAt", since));
 }
 
 export interface ShareTransactionSearch {
@@ -376,4 +378,37 @@ export async function getMember(client: PhmClient, condominiumId: number, id: nu
 /** The member's portal account; takes the portal-user ID (`Member.orgUserId`). */
 export function getMemberPortalUser(client: PhmClient, condominiumId: number, orgUserId: number): Promise<MemberDetail> {
   return client.get(`${base(condominiumId)}/members/${orgUserId}`);
+}
+
+export interface MeetingSearch {
+  /** Matches meeting name or location. */
+  text?: string;
+  /** Comma-separated, e.g. "BOARD,GENERAL,STATUTORY". */
+  types?: string;
+  /** Board year, e.g. 2026. */
+  year?: number;
+  /** Start time on or after this date, yyyy-mm-dd. */
+  since?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** Board, general and statutory meetings, newest start time first. */
+export function searchMeetings(
+  client: PhmClient,
+  condominiumId: number,
+  s: MeetingSearch = {},
+): Promise<Paged<Meeting>> {
+  return client.get(`${base(condominiumId)}/meetings`, [
+    ...paging(s.limit ?? 20, s.offset),
+    ...order("startTime desc"),
+    ...searchFilter(["name", "location"], s.text),
+    ...facetFilter("type", s.types),
+    ...eqFilter("boardYear.year", s.year),
+    ...sinceFilter("startTime", s.since),
+  ]);
+}
+
+export function getMeeting(client: PhmClient, condominiumId: number, id: number): Promise<MeetingDetail> {
+  return client.get(`${base(condominiumId)}/meetings/${id}`);
 }

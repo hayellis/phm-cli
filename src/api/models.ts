@@ -607,3 +607,100 @@ export interface OwnerTransferBuyer extends FlatAddress, Timestamps {
   email?: string;
   mobilePhone?: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Meetings (meetings, meetings/{id}): board meetings, general meetings (stämmor) and statutory
+// meetings, with participants, agenda and attachments.
+
+export interface UserRef {
+  id: number;
+  name: string;
+}
+
+export type MeetingType = OpenUnion<"BOARD" | "GENERAL" | "STATUTORY">;
+
+export interface MeetingBoardYear {
+  id: number;
+  year: number;
+}
+
+interface MeetingBase extends Timestamps {
+  id: number;
+  name: string;
+  type: MeetingType;
+  /** Running meeting number within the association or board year. */
+  number?: number | null;
+  startTime?: IsoDateTime | null;
+  endTime?: IsoDateTime | null;
+  location?: string | null;
+  isVideoMeeting?: boolean;
+  url?: string | null;
+  description?: string | null;
+  sendInvitations?: boolean;
+  agendaId?: number | null;
+  createdBy?: UserRef | null;
+  updatedBy?: UserRef | null;
+}
+
+/** `meetings` list item. Carries `boardYear` (detail has `boardYearId` instead). */
+export interface Meeting extends MeetingBase {
+  boardYear?: MeetingBoardYear | null;
+}
+
+export interface MeetingAgendaRow extends Timestamps {
+  id: number;
+  agendaId: number;
+  paragraphNumber?: number | null;
+  title?: string | null;
+  type?: string | null;
+  /** Free-text draft for the agenda item; may contain internal board text. */
+  draftText?: string | null;
+  description?: string | null;
+  createdBy?: UserRef | null;
+  updatedBy?: UserRef | null;
+}
+
+export interface MeetingAgenda extends Timestamps {
+  id: number;
+  status?: string | null;
+  rows?: MeetingAgendaRow[];
+  createdBy?: UserRef | null;
+  updatedBy?: UserRef | null;
+}
+
+export interface MeetingParticipant extends Timestamps {
+  id: number;
+  meetingId: number;
+  /** Unverified link: likely portal-user ID (`MemberDetail.id` / `Member.orgUserId`). */
+  orgUserId?: number | null;
+  name: string;
+  email?: string | null;
+  meetingRole?: string | null;
+  isSecretary?: boolean;
+  isAdjuster?: boolean;
+  createdBy?: UserRef | null;
+  updatedBy?: UserRef | null;
+}
+
+export interface MeetingAttachment extends Timestamps {
+  id: number;
+  name: string;
+  description?: string | null;
+  /** File size in bytes. */
+  size?: number | null;
+  isSystem?: boolean;
+  folderId?: number | null;
+  type?: string | null;
+  hasComments?: boolean;
+  createdBy?: UserRef | null;
+  updatedBy?: UserRef | null;
+}
+
+/** `meetings/{id}` detail. Has `boardYearId` instead of `boardYear`, plus agenda, participants and attachments. */
+export interface MeetingDetail extends MeetingBase {
+  boardYearId?: number | null;
+  /** Null when `agendaId` is null. */
+  agenda?: MeetingAgenda | null;
+  participants?: MeetingParticipant[];
+  attachments?: MeetingAttachment[];
+}
