@@ -140,7 +140,7 @@ export function agendaLines(agenda: MeetingAgenda | null | undefined): string {
 }
 
 export function attachmentRows(attachments: MeetingAttachment[] | undefined): string[][] {
-  return (attachments ?? []).map((a) => [dash(a.name), formatBytes(a.size)]);
+  return (attachments ?? []).map((a) => [String(a.id), dash(a.name), formatBytes(a.size)]);
 }
 
 export function meetingCommand(): Command {
@@ -164,6 +164,6 @@ export function meetingCommand(): Command {
 
       const aRows = attachmentRows(meeting.attachments);
       console.log(`\n${styleText("bold", "Attachments")}`);
-      console.log(aRows.length > 0 ? renderTable(["Name", "Size"], aRows) : "-");
+      console.log(aRows.length > 0 ? renderTable(["ID", "Name", "Size"], aRows) : "-");
     });
 }
