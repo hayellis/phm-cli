@@ -1,4 +1,5 @@
-import type { PhmClient } from "./client.js";
+import path from "node:path";
+import { PhmApiError, type PhmClient } from "./client.js";
 import type {
   Contact,
   ContactInvoice,
@@ -21,6 +22,7 @@ import type {
   ShareTransaction,
   WorkOrder,
 } from "./models.js";
+import { isAllowedApiPath } from "./paths.js";
 import { dateFilter, eqFilter, facetFilter, order, paging, searchFilter, type QueryPairs } from "./query.js";
 
 const base = (condominiumId: number) => `/api/condominium/${condominiumId}`;
@@ -411,4 +413,71 @@ export function searchMeetings(
 
 export function getMeeting(client: PhmClient, condominiumId: number, id: number): Promise<MeetingDetail> {
   return client.get(`${base(condominiumId)}/meetings/${id}`);
+}
+
+export interface DownloadedFile {
+  data: Uint8Array;
+  filename: string | null;
+  contentType: string | null;
+}
+
+/** Extracts a safe basename from a Content-Disposition header, preferring RFC 5987 `filename*`. */
+export function parseContentDispositionFilename(header: string | null): string | null {
+  if (!header) return null;
+  let raw: string | null = null;
+  const star = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;\r\n]+)/i.exec(header);
+  if (star?.[1]) {
+    try {
+      raw = decodeURIComponent(star[1].trim().replace(/^["']|["']$/g, ""));
+    } catch {
+      raw = star[1].trim();
+    }
+  } else {
+    const quoted = /filename\s*=\s*"((?:[^"\\]|\\.)*)"/i.exec(header);
+    if (quoted?.[1] !== undefined) {
+      raw = quoted[1].replace(/\\(.)/g, "$1");
+    } else {
+      const bare = /filename\s*=\s*([^;\r\n]+)/i.exec(header);
+      if (bare?.[1]) raw = bare[1].trim();
+    }
+  }
+  if (!raw) return null;
+  // Strip any path components (POSIX or Windows) and reject control characters or dot segments.
+  const clean = path.posix.basename(path.win32.basename(raw.replace(/[\u0000-\u001f\u007f]/g, ""))).trim();
+  if (!clean || clean === "." || clean === "..") return null;
+  return clean;
+}
+
+/** Resolves a numeric file ID to `files/{id}`, or accepts a safe condominium-relative path. */
+export function resolveFilePath(condominiumId: number, target: number | string): string {
+  const str = String(target).trim();
+  if (/^\d+$/.test(str)) {
+    const n = Number(str);
+    if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`Invalid file ID: '${target}'.`);
+    return `${base(condominiumId)}/files/${n}`;
+  }
+  if (isAllowedApiPath(str)) return `${base(condominiumId)}/${str}`;
+  throw new Error(
+    `Invalid file ID or path: '${target}'. Pass a numeric file ID or a condominium-relative path like 'so/service-orders/123/files/456'.`,
+  );
+}
+
+/** Downloads a binary file by ID (`/api/condominium/{condo}/files/{id}`) or condominium-relative path. */
+export async function downloadFile(
+  client: PhmClient,
+  condominiumId: number,
+  target: number | string,
+): Promise<DownloadedFile> {
+  const reqPath = resolveFilePath(condominiumId, target);
+  const response = await client.request(reqPath);
+  if (!response.ok) {
+    const body = await response.text();
+    throw new PhmApiError("GET", reqPath, response.status, body);
+  }
+  const data = new Uint8Array(await response.arrayBuffer());
+  return {
+    data,
+    filename: parseContentDispositionFilename(response.headers.get("content-disposition")),
+    contentType: response.headers.get("content-type"),
+  };
 }

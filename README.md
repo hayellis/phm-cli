@@ -95,6 +95,22 @@ phm-cli api 'condominium/{condo}/board'
 phm-cli api 'condominium/{condo}/events' -q 'filter=type eq NEWS' -q 'order=publishStartDate desc' -q limit=5
 ```
 
+### `phm-cli download <file>`
+
+Downloads a binary file (such as a meeting protocol PDF/DOCX or attachment) by numeric file ID (`/api/condominium/{condo}/files/{id}`) or by a condominium-relative path (e.g. `so/service-orders/123/files/456`). By default it saves to the current directory using the server's filename (`Content-Disposition`), chmod 0600, and refuses to overwrite an existing file unless `--force` is given.
+
+| Option | Description |
+|---|---|
+| `-o, --output <path>` | Output file path, directory (saves inside using the server filename), or `-` for stdout |
+| `-f, --force` | Overwrite the output file if it already exists |
+| `-c, --condo <id>` | Condominium ID |
+
+```bash
+phm-cli download 4854325                    # saves using the server's filename
+phm-cli download 4854325 -o ./protocols/    # saves into ./protocols/
+phm-cli download 4854325 -o protocol.pdf -f
+```
+
 ### Data commands
 
 All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the raw API response, which includes more fields than the tables, such as personal identity numbers (including members' `organizationNo`) and service orders' door codes. The tables never show those.
