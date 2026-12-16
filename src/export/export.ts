@@ -24,6 +24,7 @@ export const LISTS: ListSpec[] = [
   { file: "owner-transfers", path: "owner-transfers", query: [["order", "id asc"]] },
   { file: "service-objects", path: "so/objects", query: [["order", "id asc"]] },
   { file: "object-addresses", path: "so/object-addresses", query: [] },
+  { file: "meetings", path: "meetings", query: [["order", "id asc"]] },
 ];
 
 /** Small reference lists, saved together in lookups.json. */
@@ -96,6 +97,13 @@ export const DETAILS: DetailSpec[] = [
     from: "members",
     key: (r) => r.orgUserId as number | null | undefined,
     fetch: (get, id) => get(`members/${id}`),
+  },
+  {
+    file: "meeting-details",
+    label: "meeting details",
+    from: "meetings",
+    key: (r) => r.id,
+    fetch: (get, id) => get(`meetings/${id}`),
   },
 ];
 

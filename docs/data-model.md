@@ -18,6 +18,10 @@ erDiagram
     CONDOMINIUM ||--o{ CONTACT : has
     CONDOMINIUM ||--o{ MEMBER : "member register"
     CONDOMINIUM ||--o{ SO_OBJECT : "property-maintenance objects"
+    CONDOMINIUM ||--o{ MEETING : has
+    MEETING ||--o{ MEETING_PARTICIPANT : participants
+    MEETING |o--o| MEETING_AGENDA : agenda
+    MEETING ||--o{ MEETING_ATTACHMENT : attachments
     RENTAL_BUILDING ||--o{ RENTAL_OBJECT : contains
     RENTAL_OBJECT ||--o{ RENT_COMPONENT : "monthly fee rows"
     RENTAL_OBJECT ||--o{ RENTAL_CONTRACT : "over time (one VALID)"
@@ -189,6 +193,19 @@ A sale of a Bostadsrätt **handled in the PHM portal**: broker, debt check, sign
 
 ### Mortgage (`v2/objects/{id}/mortgages`)
 Pledges registered on an object, ordered by `mortgageNo`. Only the structure was recorded; no data was checked.
+
+### Meeting (`meetings`, `meetings/{id}`)
+Board meetings, general meetings (stämmor) and statutory meetings.
+
+- **Types seen:** `BOARD`, `GENERAL`, `STATUTORY`.
+- **Fields:** `id`, `name`, `type`, `number` (running meeting number), `startTime`, `endTime` (ISO UTC), `location`, `isVideoMeeting`, `url`, `description`, `sendInvitations`, `agendaId`, `createdBy`, `updatedBy`, `createdAt`, `updatedAt`.
+- **Field names differ:** the list embeds `boardYear{id, year}`; the detail has `boardYearId` instead.
+- **Detail only:**
+  - `agenda`: `{id, status, rows[]}` (or `null` when `agendaId` is `null`). Each row has `id`, `agendaId`, `paragraphNumber`, `title`, `type`, `draftText`, `description`.
+  - `participants[]`: `id`, `meetingId`, `orgUserId` (observed link to portal user / `members/{orgUserId}`), `name`, `email`, `meetingRole`, `isSecretary`, `isAdjuster`.
+  - `attachments[]`: `id`, `name`, `description`, `size` (bytes), `isSystem`, `folderId`, `type`, `hasComments`.
+- **Confirmed filters:** `ilike` on `name` and `location`; `eq` on `type` (including `or` combinations) and `boardYear.year`; `startTime ge` needs a full ISO timestamp (a bare date returns HTTP 400). Ordering by `startTime desc` and `id asc`, plus `limit=-1` and `offset`, all work.
+- **Related links:** cases (`cases/{id}`) and tasks (`tasks/{id}`) carry `meetingId`.
 
 ## Other areas of the board app
 

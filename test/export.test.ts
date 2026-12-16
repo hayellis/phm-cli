@@ -91,6 +91,7 @@ describe("runExport", () => {
     if (p === "/v2/invoices") return page([{ id: 11 }, { id: 12 }]);
     if (p === "/residents") return page([{ id: 3, orgUserId: 61, organizationNo: "198001011234" }, { id: 4, orgUserId: null }]);
     if (p === "/so/service-orders") return page([{ id: 21, appartmentDoorCode: "4321" }]);
+    if (p === "/meetings") return page([{ id: 31 }]);
     if (LISTS.some((l) => `/${l.path}` === p)) return page([]);
     if (Object.values(LOOKUPS).some((l) => `/${l.split("?")[0]}` === p)) return { body: [] };
     if (p === "/v2/objects/9") return { body: { id: 9, rentalObjectRents: [] } };
@@ -99,6 +100,7 @@ describe("runExport", () => {
     if (p === "/v2/invoices/12") return { status: 400, body: { message: "bad" } };
     if (p === "/so/service-orders/21/work-orders") return page([{ id: 1, serviceOrderId: 21 }]);
     if (p === "/members/61") return { body: { id: 61, organizationNo: "198001011234" } };
+    if (p === "/meetings/31") return { body: { id: 31, agenda: null, participants: [], attachments: [] } };
     return undefined;
   };
 
@@ -138,6 +140,7 @@ describe("runExport", () => {
     expect(written.mortgages).toEqual([]); // object without mortgages left out
     expect(written["work-orders"]).toEqual([{ serviceOrderId: 21, total: 1, results: [{ id: 1, serviceOrderId: 21 }] }]);
     expect(written["member-portal-users"]).toEqual([{ id: 61, organizationNo: REDACTED }]); // only members with a portal user
+    expect(written["meeting-details"]).toEqual([{ id: 31, agenda: null, participants: [], attachments: [] }]);
     expect(manifest.failures).toEqual([{ file: "invoice-details", id: 12, message: expect.stringContaining("HTTP 400") }]);
   });
 });

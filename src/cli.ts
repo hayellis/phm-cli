@@ -9,6 +9,7 @@ import { apiCommand } from "./commands/api.js";
 import { exportCommand } from "./commands/export.js";
 import { addressesCommand } from "./commands/addresses.js";
 import { invoiceCommand, invoicesCommand } from "./commands/invoices.js";
+import { meetingCommand, meetingsCommand } from "./commands/meetings.js";
 import { objectCommand, objectsCommand } from "./commands/objects.js";
 import { contactCommand, contactsCommand } from "./commands/contacts.js";
 import { memberCommand, membersCommand } from "./commands/members.js";
@@ -55,6 +56,8 @@ const program = new Command("phm-cli")
   .addCommand(serviceOrderCommand())
   .addCommand(invoicesCommand())
   .addCommand(invoiceCommand())
+  .addCommand(meetingsCommand())
+  .addCommand(meetingCommand())
   .addCommand(updateCommand());
 
 // The detached update-check process (see spawnBackgroundCheck) refreshes the cache and exits.

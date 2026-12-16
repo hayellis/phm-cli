@@ -118,6 +118,8 @@ All data commands accept `-c, --condo <id>` and `--json`. `--json` prints the ra
 | `service-order <id>` | One service order: details, description, internal notes, comments and work done. Door codes and master-key details are never shown |
 | `invoices [search]` | Invoices, newest due date first. The search matches name, personal identity number, customer number, invoice number, OCR or contract number, like the board UI's search. Filter with `--resident <id>` (that holder's contract), `--contract <id>` or `--contact <id>`. Also `--limit` (10, max 100) and `--offset` |
 | `invoice <id>` | One invoice with its rows |
+| `meetings [search]` | Board, general and statutory meetings, newest start time first. The search matches meeting name or location. Options: `--type` (e.g. `BOARD,GENERAL,STATUTORY`), `--year <year>`, `--since <yyyy-mm-dd>`, `--limit` (20, max 100), `--offset` |
+| `meeting <id>` | One meeting: details, participants (with email, role and secretary/adjuster flags), agenda titles and attachments |
 
 The ID column in each list is what the matching single-record command takes:
 
@@ -135,6 +137,8 @@ phm-cli service-orders --status ONGOING
 phm-cli service-orders --summary --since 2026-01-01
 phm-cli invoice <invoice-id>
 phm-cli invoices <invoice-no-or-ocr>          # by invoice number or OCR
+phm-cli meetings --type GENERAL
+phm-cli meeting <meeting-id>
 ```
 
 For co-owned apartments, an invoice is addressed to one owner's contact. So `--contact` with another owner's contact ID finds nothing, while `--resident` (contract-based) finds them all.
@@ -159,7 +163,7 @@ phm-cli export backup/ --lists-only # list endpoints only (~60 requests, seconds
 
 `phm-cli export [dir]` writes every list in [docs/data-model.md](docs/data-model.md) as one JSON file per entity, fully paged and without the UI's default filters:
 - objects, contract holders (all statuses), contacts, invoices, members
-- service orders (all types), share transactions, owner transfers
+- service orders (all types), share transactions, owner transfers, meetings
 - service objects, addresses, and `lookups.json`
 
 By default it also fetches the per-record details the lists leave out:
@@ -170,6 +174,7 @@ By default it also fetches the per-record details the lists leave out:
 - service-order work orders
 - owner-transfer buyers
 - members' portal accounts
+- meeting details (participants, agenda, attachments)
 
 For a condominium of about 200 apartments that's about 4,500 requests and a few minutes. `--lists-only` skips the details, and `--concurrency <n>` (default 4, max 8) sets how many run in parallel.
 
