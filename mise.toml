@@ -10,7 +10,6 @@ _.path = ["{{config_root}}/node_modules/.bin"]
 fnox = "1.52"
 node = "24"
 pnpm = "10"
-"pypi:graphifyy" = "latest"
 
 # PHM_EMAIL / PHM_PASSWORD come from 1Password via fnox (see fnox.toml).
 # Needs the system `op` (AUR/pacman 1password-cli): the desktop-app integration only
