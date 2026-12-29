@@ -71,3 +71,30 @@ export function pageFooter(total: number, offset: number, shown: number): string
   const next = last < total ? ` (next page: --offset ${last})` : "";
   return styleText("gray", `Showing ${offset + 1}–${last} of ${total}${next}`);
 }
+
+export function formatBytes(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) return "-";
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${value.toFixed(1)} ${units[unit]}`;
+}
+
+/** Writes raw bytes or text to a stream and waits for flush so large binary output is not truncated. */
+export async function writeStream(stream: NodeJS.WritableStream, data: Uint8Array | string): Promise<void> {
+  if (data.length === 0) return;
+  await new Promise<void>((resolve, reject) => {
+    const onError = (err: Error) => reject(err);
+    stream.once("error", onError);
+    stream.write(data, (err) => {
+      stream.off("error", onError);
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+}

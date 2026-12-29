@@ -203,7 +203,7 @@ Board meetings, general meetings (stämmor) and statutory meetings.
 - **Detail only:**
   - `agenda`: `{id, status, rows[]}` (or `null` when `agendaId` is `null`). Each row has `id`, `agendaId`, `paragraphNumber`, `title`, `type`, `draftText`, `description`.
   - `participants[]`: `id`, `meetingId`, `orgUserId` (observed link to portal user / `members/{orgUserId}`), `name`, `email`, `meetingRole`, `isSecretary`, `isAdjuster`.
-  - `attachments[]`: `id`, `name`, `description`, `size` (bytes), `isSystem`, `folderId`, `type`, `hasComments`.
+  - `attachments[]`: `id`, `name`, `description`, `size` (bytes), `isSystem`, `folderId`, `type`, `hasComments`. Download the file bytes from `files/{id}` (returns `Content-Disposition` with UTF-8 `filename*`).
 - **Confirmed filters:** `ilike` on `name` and `location`; `eq` on `type` (including `or` combinations) and `boardYear.year`; `startTime ge` needs a full ISO timestamp (a bare date returns HTTP 400). Ordering by `startTime desc` and `id asc`, plus `limit=-1` and `offset`, all work.
 - **Related links:** cases (`cases/{id}`) and tasks (`tasks/{id}`) carry `meetingId`.
 

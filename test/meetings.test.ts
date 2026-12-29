@@ -194,10 +194,10 @@ describe("meeting output", () => {
     expect(agendaLines({ id: 50, rows: [] })).toBe("-");
   });
 
-  it("formats attachment sizes", () => {
+  it("formats attachment IDs and sizes", () => {
     expect(attachmentRows(detail.attachments)).toEqual([
-      ["Kallelse.pdf", "240.0 KB"],
-      ["Bilaga.txt", "512 B"],
+      ["9", "Kallelse.pdf", "240.0 KB"],
+      ["10", "Bilaga.txt", "512 B"],
     ]);
     expect(formatBytes(null)).toBe("-");
     expect(formatBytes(2 * 1024 * 1024)).toBe("2.0 MB");
