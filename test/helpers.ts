@@ -33,7 +33,9 @@ export function mockFetch() {
         headers: { "Content-Type": "application/json", ...headers },
       }),
     );
-  return { fetch, captured, reply, queue };
+  const replyBytes = (status: number, body: Uint8Array | Buffer, headers: Record<string, string> = {}) =>
+    queue.push(new Response(Buffer.from(body), { status, headers }));
+  return { fetch, captured, reply, replyBytes, queue };
 }
 
 export async function tempDir(): Promise<{ dir: string; cleanup: () => Promise<void> }> {

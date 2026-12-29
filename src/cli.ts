@@ -6,6 +6,7 @@ import { VERSION } from "./version.js";
 import { loginCommand } from "./commands/login.js";
 import { statusCommand } from "./commands/status.js";
 import { apiCommand } from "./commands/api.js";
+import { downloadCommand } from "./commands/download.js";
 import { exportCommand } from "./commands/export.js";
 import { addressesCommand } from "./commands/addresses.js";
 import { invoiceCommand, invoicesCommand } from "./commands/invoices.js";
@@ -38,6 +39,7 @@ const program = new Command("phm-cli")
   .addCommand(loginCommand())
   .addCommand(statusCommand())
   .addCommand(apiCommand())
+  .addCommand(downloadCommand())
   .addCommand(exportCommand())
   .addCommand(addressesCommand())
   .addCommand(objectsCommand())

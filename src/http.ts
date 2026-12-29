@@ -14,6 +14,7 @@ export interface RequestOptions {
   bearerToken?: string;
   cookies?: Map<string, string>;
   timeoutMs?: number;
+  accept?: string;
 }
 
 export interface HttpClientOptions {
@@ -35,7 +36,7 @@ export class HttpClient {
 
   async request(path: string, options: RequestOptions = {}): Promise<Response> {
     const method = options.method ?? (options.body === undefined ? "GET" : "POST");
-    const headers = new Headers({ "Accept-Language": "se", Accept: "application/json" });
+    const headers = new Headers({ "Accept-Language": "se", Accept: options.accept ?? "application/json" });
     if (options.body !== undefined) headers.set("Content-Type", "application/json");
     if (options.bearerToken) headers.set("Authorization", `Bearer ${options.bearerToken}`);
     if (options.cookies && options.cookies.size > 0) {

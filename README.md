@@ -87,12 +87,31 @@ Makes an authenticated request and prints the response, with JSON pretty-printed
 | `--input <file>` | JSON body from a file, or `-` for stdin |
 | `-c, --condo <id>` | Condominium ID for `{condo}` |
 | `-i, --include` | Print the status line and response headers |
-| `--raw` | Print the body as received |
+| `--raw` | Write the exact response bytes as received, without pretty-printing JSON or adding a newline |
+| `-o, --output <file>` | Write the raw response body to a file (`-` for stdout); on non-2xx the file isn't written |
 
 ```bash
 phm-cli api me/condominiums
 phm-cli api 'condominium/{condo}/board'
 phm-cli api 'condominium/{condo}/events' -q 'filter=type eq NEWS' -q 'order=publishStartDate desc' -q limit=5
+phm-cli api 'condominium/{condo}/files/4316481' -o protocol.docx
+```
+
+### `phm-cli download <fileId...>`
+
+Downloads one or more files from `/api/condominium/{condo}/files/{id}` (such as meeting attachments listed by `phm-cli meeting <id>`). Uses the server's `Content-Disposition` filename (UTF-8 `filename*` preferred) when saving into a directory, and refuses to overwrite existing files unless `--force` is passed.
+
+| Option | Description |
+|---|---|
+| `-c, --condo <id>` | Condominium ID (default `$PHM_CONDOMINIUM_ID`, then the one chosen at login) |
+| `-o, --output <path>` | Output file or directory (default: current directory; `-` for stdout with a single file) |
+| `-f, --force` | Overwrite existing files |
+
+```bash
+phm-cli download 4316481
+phm-cli download 4316481 -o protocol.docx
+phm-cli download 4316480 4316481 -o ./protocols/
+phm-cli download 3559528 -o - | pdftotext - -
 ```
 
 ### Data commands

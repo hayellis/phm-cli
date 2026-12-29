@@ -1,4 +1,4 @@
-import type { PhmClient } from "./client.js";
+import { PhmApiError, type PhmClient } from "./client.js";
 import type {
   Contact,
   ContactInvoice,
@@ -411,4 +411,99 @@ export function searchMeetings(
 
 export function getMeeting(client: PhmClient, condominiumId: number, id: number): Promise<MeetingDetail> {
   return client.get(`${base(condominiumId)}/meetings/${id}`);
+}
+
+export interface DownloadedFile {
+  id: number;
+  data: Buffer;
+  filename: string | null;
+  contentType: string | null;
+}
+
+/** Downloads a file by ID from `/api/condominium/{condo}/files/{id}` with exact binary bytes. */
+export async function downloadFile(
+  client: PhmClient,
+  condominiumId: number,
+  fileId: number,
+): Promise<DownloadedFile> {
+  const path = `${base(condominiumId)}/files/${fileId}`;
+  const response = await client.request(path, { accept: "*/*" });
+  const data = Buffer.from(await response.arrayBuffer());
+  if (!response.ok) {
+    throw new PhmApiError("GET", path, response.status, data.toString("utf8"));
+  }
+  return {
+    id: fileId,
+    data,
+    filename: parseContentDispositionFilename(response.headers.get("content-disposition")),
+    contentType: response.headers.get("content-type"),
+  };
+}
+
+/**
+ * Extracts and sanitizes the filename from a Content-Disposition header (RFC 6266 / RFC 5987).
+ * Prefers `filename*` (UTF-8 / Latin-1) over `filename`, and strips any directory components.
+ */
+export function parseContentDispositionFilename(header: string | null): string | null {
+  if (!header) return null;
+
+  const params = new Map<string, string>();
+  const re = /;\s*([a-z0-9*_-]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^;]*))/gi;
+  for (const match of header.matchAll(re)) {
+    const key = match[1]!.toLowerCase();
+    const rawValue = match[2] !== undefined ? match[2].replace(/\\(.)/g, "$1") : match[3]!.trim();
+    if (!params.has(key)) params.set(key, rawValue);
+  }
+
+  const ext = params.get("filename*");
+  if (ext) {
+    const decoded = decodeExtValue(ext);
+    if (decoded) {
+      const safe = sanitizeFilename(decoded);
+      if (safe) return safe;
+    }
+  }
+
+  const plain = params.get("filename");
+  if (plain) return sanitizeFilename(plain);
+
+  return null;
+}
+
+function decodeExtValue(value: string): string | null {
+  const first = value.indexOf("'");
+  const second = first >= 0 ? value.indexOf("'", first + 1) : -1;
+  if (first < 0 || second < 0) return null;
+  const charset = value.slice(0, first).trim().toLowerCase();
+  const encoded = value.slice(second + 1);
+  if (charset === "utf-8" || charset === "utf8") {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      return null;
+    }
+  }
+  if (charset === "iso-8859-1" || charset === "latin1") {
+    const bytes: number[] = [];
+    for (let i = 0; i < encoded.length; i++) {
+      if (encoded[i] === "%" && i + 2 < encoded.length) {
+        const hex = Number.parseInt(encoded.slice(i + 1, i + 3), 16);
+        if (Number.isNaN(hex)) return null;
+        bytes.push(hex);
+        i += 2;
+      } else {
+        bytes.push(encoded.charCodeAt(i) & 0xff);
+      }
+    }
+    return Buffer.from(bytes).toString("latin1");
+  }
+  return null;
+}
+
+/** Strips control characters and directory components so a server header cannot escape the target directory. */
+export function sanitizeFilename(raw: string): string | null {
+  const cleaned = raw.replace(/[\x00-\x1f\x7f]/g, "").trim();
+  const baseName = cleaned.split(/[\\/]/).pop()?.trim() ?? "";
+  if (!baseName || baseName === "." || baseName === "..") return null;
+  return baseName;
 }

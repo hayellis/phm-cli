@@ -35,6 +35,7 @@ export interface ApiRequest {
   query?: Record<string, QueryValue | QueryValue[] | undefined> | [string, string][];
   body?: unknown;
   timeoutMs?: number;
+  accept?: string;
 }
 
 /**
@@ -54,7 +55,13 @@ export class PhmClient {
     if (!token) throw new PhmAuthError("Not logged in. Run 'phm-cli login'.");
 
     const send = (bearerToken: string) =>
-      this.http.request(url, { method: req.method, body: req.body, bearerToken, timeoutMs: req.timeoutMs ?? 60_000 });
+      this.http.request(url, {
+        method: req.method,
+        body: req.body,
+        bearerToken,
+        timeoutMs: req.timeoutMs ?? 60_000,
+        accept: req.accept,
+      });
 
     const response = await send(token);
     if (response.status !== 401) return response;
